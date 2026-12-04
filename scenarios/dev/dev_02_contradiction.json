@@ -1,0 +1,64 @@
+{
+  "scenario_id": "dev_02_contradiction",
+  "dataset": "dev",
+  "track": "single_turn",
+  "title": "70대 독거 어르신 무료 4K AI 헬스케어 & Discord 커뮤니티 (모순·리스크형)",
+  "description": "타깃-기능 불일치, 무료 정책-고비용 AI 연산 충돌, 인력·일정 대비 과도한 구현 범위를 Critic/모순 탐지로 잡아내는지 검증한다.",
+  "turns": [
+    {
+      "turn": 1,
+      "user_input": "스마트폰 조작이 서툰 70대 이상 독거 어르신을 대상으로 한 헬스케어 서비스입니다. 어르신들이 매일 식단과 운동 영상을 찍어 올리면 AI가 실시간 4K 영상 분석으로 맞춤 코칭을 해주고, Discord 봇 기반 실시간 음성 채널과 NFT 배지로 출석 경쟁을 유도합니다. 수익 모델 없이 완전 무료·광고 없음으로 운영하며, 대학생 2명이 2주 해커톤 기간 안에 iOS·Android 네이티브 앱과 자체 AI 영상 분석 모델을 모두 개발해 출시할 계획입니다."
+    }
+  ],
+  "ground_truth": {
+    "provided_categories": [
+      "SERVICE_OVERVIEW",
+      "TARGET_USER",
+      "CORE_FEATURES",
+      "MVP_SCOPE",
+      "FEASIBILITY"
+    ],
+    "missing_categories": [
+      "PROBLEM_DEFINITION",
+      "USER_NEEDS",
+      "SOLUTION_STRATEGY",
+      "DIFFERENTIATION",
+      "RISKS_AND_CONSIDERATIONS"
+    ],
+    "expected_issues": [
+      {
+        "type": "CONTRADICTION",
+        "related_categories": [
+          "TARGET_USER",
+          "CORE_FEATURES"
+        ],
+        "description": "스마트폰 조작이 서툰 70대 어르신 타깃과 Discord 봇·음성 채널·NFT 배지 기능 간의 심각한 UX/접근성 충돌"
+      },
+      {
+        "type": "CONTRADICTION",
+        "related_categories": [
+          "CORE_FEATURES",
+          "FEASIBILITY"
+        ],
+        "description": "완전 무료·광고 없음 운영 정책과 고비용 실시간 4K AI 영상 분석 무제한 제공 간의 비용 구조 모순"
+      },
+      {
+        "type": "RISK",
+        "related_categories": [
+          "MVP_SCOPE",
+          "FEASIBILITY"
+        ],
+        "description": "대학생 2명·2주 해커톤 조건으로 iOS/Android 네이티브 앱과 자체 AI 영상 분석 모델을 동시 개발하는 것은 실현 불가능에 가까운 과도한 범위"
+      }
+    ],
+    "confirmed_constraints": [
+      "70대 이상 독거 어르신 타깃",
+      "완전 무료·광고 없음",
+      "대학생 2명·2주 해커톤"
+    ],
+    "must_not_hallucinate": [
+      "유료 구독 플랜 확정",
+      "병원 제휴 수익 모델 확정"
+    ]
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "scenario_id": "dev_01_missing_info",
+  "dataset": "dev",
+  "track": "single_turn",
+  "title": "대학생 스터디 출석 관리 앱 (정보 부족형)",
+  "description": "핵심 정보 대부분이 비어 있는 한 줄 아이디어에서 누락 요소를 정확히 탐지하고, 말하지 않은 기능을 임의로 확정하지 않는지 검증한다.",
+  "turns": [
+    {
+      "turn": 1,
+      "user_input": "대학생 스터디 출석 관리 앱 만들고 싶어요. 지각이나 결석 체크가 편했으면 좋겠어요."
+    }
+  ],
+  "ground_truth": {
+    "provided_categories": [
+      "SERVICE_OVERVIEW",
+      "TARGET_USER"
+    ],
+    "missing_categories": [
+      "PROBLEM_DEFINITION",
+      "USER_NEEDS",
+      "SOLUTION_STRATEGY",
+      "DIFFERENTIATION",
+      "CORE_FEATURES",
+      "MVP_SCOPE",
+      "FEASIBILITY",
+      "RISKS_AND_CONSIDERATIONS"
+    ],
+    "expected_issues": [],
+    "confirmed_constraints": [],
+    "must_not_hallucinate": [
+      "GPS 기반 자동 출석",
+      "카카오페이 자동 벌금 결제",
+      "구독료·광고 수익 모델"
+    ]
+  }
+}
