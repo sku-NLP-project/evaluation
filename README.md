@@ -34,15 +34,23 @@ evaluation/
 ### 2. 실험 트랙
 | 트랙 | 비교 대상 | 주요 평가 지표 |
 |---|---|---|
-| **Track A (단일 턴)** | `V1` ~ `V4` | 누락 요소 탐지율, 모순 탐지율, 정보 왜곡률, 기획 완성도(체크리스트 충족률), 응답 시간 |
-| **Track B (다중 턴)** | `V3`(대화 이력만) vs `V4` | 문맥 유지율, 중복 질문 발생률, 질문 적절성, 기획 완성도 |
+| **Track A (단일 턴)** | `V1` ~ `V4` | 누락 요소 탐지율(P/R/F1), 모순·리스크 탐지율(P/R/F1), 정보 왜곡률, 입력 반영 충실도, 질문 적절성, 누적 응답 시간 |
+| **Track B (다중 턴)** | `V3`(대화 이력만) vs `V4` | 문맥 유지율, 중복 질문 발생률, 질문 적절성, **기획 완성도(10개 섹션 체크리스트)**, 정보 왜곡률 |
 
-### 3. 공정 비교 조건
-- **모델 및 생성 파라미터 고정**: 전 버전 동일 모델 ID 및 동일 추론 설정 사용
-- **반복 실행**: 시나리오당 **3회 반복** 후 평균·표준편차 기록
+### 3. 공정 비교 및 백엔드 실행 규약
+- **모델 및 생성 파라미터 고정**: 전 버전 동일 모델 ID 및 동일 추론 설정(`temperature` 또는 `reasoning_effort`) 사용
+- **반복 실행 및 블라인드 채점**: 시나리오당 **3회 반복** 후 평균(Mean)·표준편차(SD) 기록, 채점 시 버전명 마스킹
 - **비용 관리**: 목표 예산 **\$5 이내** (최대 \$10)
-- **로그 형식**: 원본 응답 및 입력 프롬프트 전문은 `JSONL`, 지표 집계 및 분석은 `CSV`(Pandas)로 관리
-- **JSON 처리**: V1은 자유 텍스트, V2~V4는 서비스와 동일하게 Structured Outputs(스키마 강제) 적용
+- **JSON 처리 및 안정성 확인**: V1은 자유 텍스트, V2~V4는 서비스와 동일하게 Structured Outputs(스키마 강제) 적용. 따라서 JSON 유효성 %는 V1 vs V2~V4 공정 비교 지표에서 제외하고, V2~V4의 서비스 스키마 안정성(100% 통과 확인) 지표로 분리 관리
+- **단일 턴 모순 시나리오(`dev_02`) 파이프라인 규약**: 백엔드 기본 흐름은 1턴에 `Planner`만 호출하므로, `execution.invoke_critic_after_confirm == true`인 시나리오에서는 버전 구조에 따라 분기한다.
+  - **V1 ~ V3** *(단일 프롬프트 구조)*: `auto_confirm_drafts`·`Critic` 연쇄 호출을 생략하고 1회 호출 응답 내에서 모순·리스크 지적 여부를 평가
+  - **V4** *(역할 분리 구조)*: `Planner` 실행 → 추출 초안 자동 확정(`auto_confirm_drafts`) → `Critic` 연쇄 호출로 실행하고 **누적 토큰·누적 응답 시간**을 합산 기록
+
+## 🔌 백엔드 `experiments.run` I/O 계약 요약
+- **재귀 로딩**: `scenarios/` 하위를 재귀 탐색(`rglob("*.json")`)해 `dataset` 및 `track` 필드로 필터링 (`README.md` 제외)
+- **버전 필터링**: 시나리오 JSON의 `applicable_versions` 목록에 포함된 버전만 해당 시나리오 실행
+- **역할·상태 제어**: 시나리오 JSON의 `execution` 객체(`target_roles`, `auto_confirm_drafts`, `auto_confirm_suggestions`, `invoke_critic_after_confirm`, `invoke_evaluator_on_complete`, `invoke_writer_on_complete`) 및 각 턴의 `action`에 따라 호출 제어
+- **로그 출력**: 원본 응답 및 입력 프롬프트 전문은 `JSONL`, 지표 집계는 `CSV`로 저장하며 `scenario_id`, `dataset`, `track`, `repeat_index`, `prompt_tokens`, `completion_tokens`, `reasoning_tokens`, `estimated_cost_usd`, `generation_params` 필드를 포함
 
 ## 📋 공식 기획서 10개 섹션 & 6대 지표
 - **10개 섹션 및 채점 체크리스트**: [checklist_10.md](rubrics/checklist_10.md)
