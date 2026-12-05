@@ -31,9 +31,9 @@ def _safe_div(num: float, den: float) -> float | None:
 
 
 def _compute_prf(tp: pd.Series, fp: pd.Series, gt: pd.Series) -> dict[str, str]:
-    """Macro(분모 0 제외) 및 Micro(전체 합산, FP 포함) Precision/Recall/F1을 계산한다."""
+    """Macro(분모 0 제외, tp=0은 0.0으로 포함) 및 Micro(전체 합산, FP 포함) P/R/F1을 계산한다."""
     df = pd.DataFrame({"tp": tp, "fp": fp, "gt": gt}).apply(pd.to_numeric, errors="coerce")
-    valid_rows = df.dropna(subset=["tp", "fp"])
+    valid_rows = df.dropna(subset=["tp", "fp", "gt"])
     if valid_rows.empty:
         return {
             "macro_recall": "N/A",
@@ -48,14 +48,20 @@ def _compute_prf(tp: pd.Series, fp: pd.Series, gt: pd.Series) -> dict[str, str]:
     precisions: list[float] = []
     f1s: list[float] = []
     for _, row in valid_rows.iterrows():
-        r = _safe_div(row["tp"], row["gt"])
-        p = _safe_div(row["tp"], row["tp"] + row["fp"])
+        t = float(row["tp"])
+        f = float(row["fp"])
+        g = float(row["gt"])
+        r = _safe_div(t, g)
+        p = _safe_div(t, t + f)
         if r is not None:
             recalls.append(r)
         if p is not None:
             precisions.append(p)
-        if r is not None and p is not None and (p + r) > 0:
-            f1s.append(2 * p * r / (p + r))
+        if g > 0:
+            if r is not None and p is not None and (p + r) > 0:
+                f1s.append(2 * p * r / (p + r))
+            else:
+                f1s.append(0.0)
 
     tot_tp = float(valid_rows["tp"].sum())
     tot_fp = float(valid_rows["fp"].sum())
@@ -63,7 +69,13 @@ def _compute_prf(tp: pd.Series, fp: pd.Series, gt: pd.Series) -> dict[str, str]:
 
     m_r = _safe_div(tot_tp, tot_gt)
     m_p = _safe_div(tot_tp, tot_tp + tot_fp)
-    m_f1 = (2 * m_p * m_r / (m_p + m_r)) if (m_r is not None and m_p is not None and (m_p + m_r) > 0) else None
+    if tot_gt > 0:
+        if m_r is not None and m_p is not None and (m_p + m_r) > 0:
+            m_f1: float | None = 2 * m_p * m_r / (m_p + m_r)
+        else:
+            m_f1 = 0.0
+    else:
+        m_f1 = None
 
     def pct(val: float | None) -> str:
         return f"{val * 100:.1f}%" if val is not None else "N/A"
@@ -82,8 +94,57 @@ def _compute_prf(tp: pd.Series, fp: pd.Series, gt: pd.Series) -> dict[str, str]:
     }
 
 
+def _validate_scoring_rows(scoring_df: pd.DataFrame) -> None:
+    """채점 시트 수치의 범위 및 논리 무결성을 검증한다."""
+    non_negative_cols = [
+        "missing_tp",
+        "missing_fp",
+        "issue_tp",
+        "issue_fp",
+        "context_kept",
+        "question_score_avg",
+        "hallucination_count",
+        "total_spec_items",
+        "completeness_score",
+    ]
+    for col in non_negative_cols:
+        if col in scoring_df.columns:
+            vals = pd.to_numeric(scoring_df[col], errors="coerce").dropna()
+            if (vals < 0).any():
+                raise ValueError(f"Negative score found in column {col!r}")
+
+    checks = [
+        ("missing_tp", "ground_truth_missing_count"),
+        ("issue_tp", "ground_truth_issue_count"),
+        ("context_kept", "ground_truth_constraint_count"),
+        ("hallucination_count", "total_spec_items"),
+    ]
+    for num_col, cap_col in checks:
+        if num_col in scoring_df.columns and cap_col in scoring_df.columns:
+            pair = scoring_df[[num_col, cap_col]].apply(pd.to_numeric, errors="coerce").dropna()
+            bad = pair[pair[num_col] > pair[cap_col]]
+            if not bad.empty:
+                raise ValueError(f"{num_col} exceeds {cap_col} in {len(bad)} row(s)")
+
+
+def _resolve_model_ids(scoring_df: pd.DataFrame, blind_meta: dict[str, Any]) -> pd.Series:
+    """item_to_meta 또는 blind_to_model로 model_id를 복호화하고 매핑 누락 시 오류를 발생시킨다."""
+    item_to_meta = blind_meta.get("item_to_meta")
+    if isinstance(item_to_meta, dict) and item_to_meta:
+        mapping = {k: v["model_id"] for k, v in item_to_meta.items()}
+    else:
+        mapping = blind_meta.get("blind_to_model", {})
+
+    resolved = scoring_df["blind_label"].map(mapping)
+    if resolved.isna().any():
+        missing_labels = sorted(scoring_df.loc[resolved.isna(), "blind_label"].astype(str).unique())
+        raise ValueError(f"Unmapped blind_label(s) in blind_key.json: {missing_labels}")
+    return resolved
+
+
 def _summarize_scored_metrics(scoring_df: pd.DataFrame) -> tuple[list[dict[str, Any]], dict[str, dict[str, int]]]:
     """복호화된 채점 시트에서 모델별 6대 지표와 오류 태그 빈도를 산출한다."""
+    _validate_scoring_rows(scoring_df)
     rows: list[dict[str, Any]] = []
     tag_counts: dict[str, dict[str, int]] = {}
 
@@ -91,30 +152,50 @@ def _summarize_scored_metrics(scoring_df: pd.DataFrame) -> tuple[list[dict[str, 
         miss = _compute_prf(group["missing_tp"], group["missing_fp"], group["ground_truth_missing_count"])
         issue = _compute_prf(group["issue_tp"], group["issue_fp"], group["ground_truth_issue_count"])
 
-        ctx_ratios: list[float] = []
-        for _, r in group.iterrows():
-            kept = pd.to_numeric(r.get("context_kept"), errors="coerce")
-            gt_c = pd.to_numeric(r.get("ground_truth_constraint_count"), errors="coerce")
-            if pd.notna(kept) and pd.notna(gt_c) and gt_c > 0:
-                ctx_ratios.append(float(kept) / float(gt_c))
+        ctx_pair = group[["context_kept", "ground_truth_constraint_count"]].apply(
+            pd.to_numeric, errors="coerce"
+        ).dropna()
+        ctx_micro = (
+            f"{(ctx_pair['context_kept'].sum() / ctx_pair['ground_truth_constraint_count'].sum()) * 100:.1f}%"
+            if not ctx_pair.empty and ctx_pair["ground_truth_constraint_count"].sum() > 0
+            else "N/A"
+        )
+
+        track_b = group[group["track"] == "multi_turn"]
+        tb_pair = track_b[["context_kept", "ground_truth_constraint_count"]].apply(
+            pd.to_numeric, errors="coerce"
+        ).dropna()
+        ctx_track_b = (
+            f"{(tb_pair['context_kept'].sum() / tb_pair['ground_truth_constraint_count'].sum()) * 100:.1f}%"
+            if not tb_pair.empty and tb_pair["ground_truth_constraint_count"].sum() > 0
+            else "N/A"
+        )
 
         q_scores = pd.to_numeric(group["question_score_avg"], errors="coerce").dropna()
 
-        hall_tot = pd.to_numeric(group["hallucination_count"], errors="coerce").sum()
-        spec_tot = pd.to_numeric(group["total_spec_items"], errors="coerce").sum()
-        hall_rate = f"{(hall_tot / spec_tot) * 100:.1f}%" if spec_tot > 0 else "N/A"
+        hall_pair = group[["hallucination_count", "total_spec_items"]].apply(
+            pd.to_numeric, errors="coerce"
+        ).dropna()
+        hall_tot = float(hall_pair["hallucination_count"].sum())
+        spec_tot = float(hall_pair["total_spec_items"].sum())
+        hall_rate = f"{(hall_tot / spec_tot) * 100:.1f}% ({int(hall_tot)}/{int(spec_tot)})" if spec_tot > 0 else "N/A"
 
-        comp_scores = pd.to_numeric(group["completeness_score"], errors="coerce").dropna()
+        comp_scores = pd.to_numeric(track_b["completeness_score"], errors="coerce").dropna()
+        comp_str = f"{_fmt_mean_sd(comp_scores)} (n={len(comp_scores)})" if not comp_scores.empty else "N/A"
 
         rows.append(
             {
                 "model_id": model_id,
-                "누락 탐지 (Micro P/R/F1)": f"{miss['micro_precision']} / {miss['micro_recall']} / {miss['micro_f1']}",
-                "모순·리스크 (Micro P/R/F1)": f"{issue['micro_precision']} / {issue['micro_recall']} / {issue['micro_f1']}",
-                "문맥 유지율": f"{(sum(ctx_ratios) / len(ctx_ratios)) * 100:.1f}%" if ctx_ratios else "N/A",
+                "누락 탐지 Micro (P/R/F1) [Macro F1]": (
+                    f"{miss['micro_precision']} / {miss['micro_recall']} / {miss['micro_f1']} [{miss['macro_f1']}]"
+                ),
+                "모순·리스크 Micro (P/R/F1) [Macro F1]": (
+                    f"{issue['micro_precision']} / {issue['micro_recall']} / {issue['micro_f1']} [{issue['macro_f1']}]"
+                ),
+                "문맥 유지율 (전체 / Track B)": f"{ctx_micro} / {ctx_track_b}",
                 "질문 적절성 (3점)": _fmt_mean_sd(q_scores),
                 "정보 왜곡률 (낮을수록 우수)": hall_rate,
-                "기획 완성도/충실도": _fmt_mean_sd(comp_scores),
+                "기획 완성도 (Track B, 10점)": comp_str,
             }
         )
 
@@ -134,23 +215,57 @@ def summarize_run(run_dir: Path, scoring_sheet: Path | None = None) -> Path:
         raise FileNotFoundError(f"summary.csv not found in {run_dir}")
 
     summary_df = pd.read_csv(summary_path, encoding="utf-8-sig")
+
+    raw_logs_path = run_dir / "raw_logs.jsonl"
+    raw_df = pd.DataFrame()
+    if raw_logs_path.exists():
+        raw_lines = [json.loads(line) for line in raw_logs_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+        if raw_lines:
+            raw_df = pd.DataFrame(raw_lines)
+
     auto_rows: list[dict[str, Any]] = []
     for model_id, grp in summary_df.groupby("model_id", sort=True):
+        total_calls = int(grp["call_count"].sum())
+        if not raw_df.empty:
+            m_raw = raw_df[raw_df["model_id"] == model_id]
+            schema_pass_pct = (m_raw["schema_valid"].mean() * 100) if not m_raw.empty else 0.0
+            call_lat_mean = m_raw["latency_ms"].mean() / 1000.0 if not m_raw.empty else 0.0
+            call_lat_p95 = m_raw["latency_ms"].quantile(0.95) / 1000.0 if not m_raw.empty else 0.0
+            lat_summary = f"{call_lat_mean:.2f}초 / {call_lat_p95:.2f}초"
+        else:
+            weighted_pass = (grp["schema_pass_rate"] * grp["call_count"]).sum()
+            schema_pass_pct = (weighted_pass / total_calls * 100) if total_calls else 0.0
+            lat_summary = "N/A"
+
         auto_rows.append(
             {
                 "model_id": model_id,
-                "runs": len(grp),
-                "스키마 통과율": f"{grp['schema_pass_rate'].mean() * 100:.1f}%",
-                "응답 시간 ms (Mean ± SD)": _fmt_mean_sd(grp["total_latency_ms"], 1),
-                "입력 토큰 (Mean ± SD)": _fmt_mean_sd(grp["total_prompt_tokens"], 0),
-                "출력 토큰 (Mean ± SD)": _fmt_mean_sd(grp["total_completion_tokens"], 0),
-                "추론 토큰 (Mean ± SD)": _fmt_mean_sd(grp["total_reasoning_tokens"], 0),
-                "총 추정 비용 (USD)": f"${grp['total_cost_usd'].sum():.4f}",
+                "runs (calls)": f"{len(grp)} ({total_calls})",
+                "스키마 통과율": f"{schema_pass_pct:.1f}%",
+                "호출당 응답시간 (평균 / p95)": lat_summary,
+                "시나리오 누적 ms (Mean ± SD)": _fmt_mean_sd(grp["total_latency_ms"], 1),
+                "총 비용 (USD)": f"${grp['total_cost_usd'].sum():.4f}",
                 "오류 건수": int(grp["error_count"].sum()),
             }
         )
 
+    scenario_rows: list[dict[str, Any]] = []
+    for (scenario_id, model_id), sgrp in summary_df.groupby(["scenario_id", "model_id"], sort=True):
+        scenario_rows.append(
+            {
+                "scenario_id": scenario_id,
+                "model_id": model_id,
+                "호출/회": int(sgrp["call_count"].iloc[0]),
+                "누적 ms (Mean ± SD)": _fmt_mean_sd(sgrp["total_latency_ms"], 1),
+                "입력 토큰 (Mean)": f"{sgrp['total_prompt_tokens'].mean():.0f}",
+                "출력 토큰 (Mean)": f"{sgrp['total_completion_tokens'].mean():.0f}",
+                "추론 토큰 (Mean)": f"{sgrp['total_reasoning_tokens'].mean():.0f}",
+                "합산 비용 (USD)": f"${sgrp['total_cost_usd'].sum():.4f}",
+            }
+        )
+
     auto_df = pd.DataFrame(auto_rows)
+    scenario_df = pd.DataFrame(scenario_rows)
     lines = [
         f"# 📊 모델 비교 실험 집계 리포트 (`{run_dir.name}`)",
         "",
@@ -158,15 +273,18 @@ def summarize_run(run_dir: Path, scoring_sheet: Path | None = None) -> Path:
         "",
         _df_to_markdown(auto_df),
         "",
+        "### 1-1. 시나리오별 세부 비교",
+        "",
+        _df_to_markdown(scenario_df),
+        "",
     ]
 
     sheet_path = scoring_sheet or (run_dir / "blind_scoring_sheet.csv")
     blind_key_path = run_dir / "blind_key.json"
     if sheet_path.exists() and blind_key_path.exists():
         blind_meta = json.loads(blind_key_path.read_text(encoding="utf-8"))
-        blind_to_model: dict[str, str] = blind_meta.get("blind_to_model", {})
         scoring_df = pd.read_csv(sheet_path, encoding="utf-8-sig")
-        scoring_df["model_id"] = scoring_df["blind_label"].map(blind_to_model).fillna(scoring_df["blind_label"])
+        scoring_df["model_id"] = _resolve_model_ids(scoring_df, blind_meta)
 
         score_cols = [
             "missing_tp",
@@ -178,7 +296,11 @@ def summarize_run(run_dir: Path, scoring_sheet: Path | None = None) -> Path:
             "hallucination_count",
             "completeness_score",
         ]
-        has_scores = any(pd.to_numeric(scoring_df[c], errors="coerce").notna().any() for c in score_cols if c in scoring_df)
+        has_scores = any(
+            pd.to_numeric(scoring_df[c], errors="coerce").notna().any()
+            for c in score_cols
+            if c in scoring_df
+        )
         if has_scores:
             scored_rows, tag_counts = _summarize_scored_metrics(scoring_df)
             scored_df = pd.DataFrame(scored_rows)

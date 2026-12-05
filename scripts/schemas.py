@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from enum import Enum
 from typing import Literal
+import warnings
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -152,6 +153,12 @@ DEFAULT_PRICING_PER_1M: tuple[float, float] = (1.00, 5.00)
 
 def estimate_cost_usd(model_id: str, prompt_tokens: int, completion_tokens: int) -> float:
     """입력/출력 토큰 수로 추정 비용(USD)을 계산한다."""
+    if model_id not in MODEL_PRICING_PER_1M:
+        warnings.warn(
+            f"Unknown model_id {model_id!r} in MODEL_PRICING_PER_1M; using default pricing {DEFAULT_PRICING_PER_1M}",
+            RuntimeWarning,
+            stacklevel=2,
+        )
     in_price, out_price = MODEL_PRICING_PER_1M.get(model_id, DEFAULT_PRICING_PER_1M)
     cost = (prompt_tokens / 1_000_000.0) * in_price + (completion_tokens / 1_000_000.0) * out_price
     return round(cost, 6)

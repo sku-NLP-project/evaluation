@@ -1,7 +1,7 @@
 """IDEON 모델 선정(gpt-6.1-terra vs gpt-5.4-mini) 비교 실행기.
 
 백엔드 `app/prompts/v4/*.md` 와 `app/prompts/README.md` 입력 규격에 맞춰
-scenarios/dev/*.json 시나리오를 모델별·반복 횟수별로 실행하고 JSONL/CSV/블라인드 채점 시트를 생성한다.
+scenarios/dev/*.json 시나리오를 모델별·반복 횟수별로 실행하고 JSONL/CSV/블라인드 채점 시트·응답 문서를 생성한다.
 """
 
 from __future__ import annotations
@@ -12,7 +12,6 @@ import csv
 import json
 import os
 import random
-import string
 import sys
 import time
 import uuid
@@ -115,7 +114,8 @@ def build_role_user_input(
             and plan_state[cat.value].get("content", "").strip()
         ]
         confirmed_block = "\n".join(confirmed_lines) if confirmed_lines else "(확정 항목 없음)"
-        return f"[프로젝트 제목]\n{project_title}\n\n[확정 항목]\n{confirmed_block}"
+        safe_title = project_title.strip() or "미정 프로젝트"
+        return f"[프로젝트 제목]\n{safe_title}\n\n[확정 항목]\n{confirmed_block}"
     raise ValueError(f"Unsupported role: {role}")
 
 
@@ -204,6 +204,18 @@ def _build_mock_output(
     return model.model_dump_json(ensure_ascii=False), model.model_dump(mode="json")
 
 
+def _extract_usage_metrics(response: Any, model_id: str) -> tuple[int, int, int, int, float]:
+    usage = getattr(response, "usage", None)
+    prompt_tokens = int(getattr(usage, "input_tokens", 0) or 0)
+    completion_tokens = int(getattr(usage, "output_tokens", 0) or 0)
+    out_details = getattr(usage, "output_tokens_details", None)
+    reasoning_tokens = int(getattr(out_details, "reasoning_tokens", 0) or 0)
+    in_details = getattr(usage, "input_tokens_details", None)
+    cached_tokens = int(getattr(in_details, "cached_tokens", 0) or 0)
+    cost = estimate_cost_usd(model_id, prompt_tokens, completion_tokens)
+    return prompt_tokens, completion_tokens, reasoning_tokens, cached_tokens, cost
+
+
 def _call_llm_or_mock(
     *,
     client: Any | None,
@@ -241,17 +253,23 @@ def _call_llm_or_mock(
             "prompt_tokens": prompt_tokens,
             "completion_tokens": completion_tokens,
             "reasoning_tokens": reasoning_tokens,
+            "cached_tokens": 0,
             "estimated_cost_usd": cost,
         }
 
     assert client is not None
     max_retries = 2
-    retry_count = 0
     last_error: str | None = None
-    start = time.perf_counter()
 
     for attempt in range(max_retries + 1):
-        retry_count = attempt
+        prompt_tokens = 0
+        completion_tokens = 0
+        reasoning_tokens = 0
+        cached_tokens = 0
+        cost = 0.0
+        raw_text = ""
+        attempt_start = time.perf_counter()
+
         try:
             response = client.responses.parse(
                 model=model_id,
@@ -259,18 +277,15 @@ def _call_llm_or_mock(
                 input=[{"role": "user", "content": user_input_block}],
                 text_format=output_model,
                 reasoning={"effort": reasoning_effort},
+                timeout=60.0,
             )
-            latency_ms = round((time.perf_counter() - start) * 1000, 2)
-
-            usage = getattr(response, "usage", None)
-            prompt_tokens = int(getattr(usage, "input_tokens", 0) or 0)
-            completion_tokens = int(getattr(usage, "output_tokens", 0) or 0)
-            out_details = getattr(usage, "output_tokens_details", None)
-            reasoning_tokens = int(getattr(out_details, "reasoning_tokens", 0) or 0)
-            cost = estimate_cost_usd(model_id, prompt_tokens, completion_tokens)
-
+            latency_ms = round((time.perf_counter() - attempt_start) * 1000, 2)
+            prompt_tokens, completion_tokens, reasoning_tokens, cached_tokens, cost = _extract_usage_metrics(
+                response, model_id
+            )
             parsed_obj = getattr(response, "output_parsed", None)
             raw_text = getattr(response, "output_text", "") or ""
+
             if parsed_obj is not None:
                 parsed_dict = parsed_obj.model_dump(mode="json")
                 if not raw_text:
@@ -281,11 +296,12 @@ def _call_llm_or_mock(
                     "json_parse_ok": True,
                     "schema_valid": True,
                     "error_type": None,
-                    "retry_count": retry_count,
+                    "retry_count": attempt,
                     "latency_ms": latency_ms,
                     "prompt_tokens": prompt_tokens,
                     "completion_tokens": completion_tokens,
                     "reasoning_tokens": reasoning_tokens,
+                    "cached_tokens": cached_tokens,
                     "estimated_cost_usd": cost,
                 }
 
@@ -296,47 +312,67 @@ def _call_llm_or_mock(
                 "json_parse_ok": True,
                 "schema_valid": True,
                 "error_type": None,
-                "retry_count": retry_count,
+                "retry_count": attempt,
                 "latency_ms": latency_ms,
                 "prompt_tokens": prompt_tokens,
                 "completion_tokens": completion_tokens,
                 "reasoning_tokens": reasoning_tokens,
+                "cached_tokens": cached_tokens,
                 "estimated_cost_usd": cost,
             }
 
-        except (json.JSONDecodeError, ValidationError) as exc:
-            latency_ms = round((time.perf_counter() - start) * 1000, 2)
+        except ValidationError as exc:
+            latency_ms = round((time.perf_counter() - attempt_start) * 1000, 2)
+            json_ok = not any(err.get("type") == "json_invalid" for err in exc.errors())
             return {
                 "parsed": None,
-                "raw_response": "",
-                "json_parse_ok": not isinstance(exc, json.JSONDecodeError),
+                "raw_response": raw_text or str(exc),
+                "json_parse_ok": json_ok,
                 "schema_valid": False,
                 "error_type": type(exc).__name__,
-                "retry_count": retry_count,
+                "retry_count": attempt,
                 "latency_ms": latency_ms,
-                "prompt_tokens": 0,
-                "completion_tokens": 0,
-                "reasoning_tokens": 0,
-                "estimated_cost_usd": 0.0,
+                "prompt_tokens": prompt_tokens,
+                "completion_tokens": completion_tokens,
+                "reasoning_tokens": reasoning_tokens,
+                "cached_tokens": cached_tokens,
+                "estimated_cost_usd": cost,
+            }
+        except json.JSONDecodeError as exc:
+            latency_ms = round((time.perf_counter() - attempt_start) * 1000, 2)
+            return {
+                "parsed": None,
+                "raw_response": raw_text or str(exc),
+                "json_parse_ok": False,
+                "schema_valid": False,
+                "error_type": type(exc).__name__,
+                "retry_count": attempt,
+                "latency_ms": latency_ms,
+                "prompt_tokens": prompt_tokens,
+                "completion_tokens": completion_tokens,
+                "reasoning_tokens": reasoning_tokens,
+                "cached_tokens": cached_tokens,
+                "estimated_cost_usd": cost,
             }
         except Exception as exc:  # noqa: BLE001
             last_error = f"{type(exc).__name__}: {exc}"
             if attempt < max_retries:
                 time.sleep(0.5 * (3**attempt))
                 continue
-            latency_ms = round((time.perf_counter() - start) * 1000, 2)
+            latency_ms = round((time.perf_counter() - attempt_start) * 1000, 2)
             return {
                 "parsed": None,
-                "raw_response": last_error,
+                "raw_response": raw_text or last_error,
                 "json_parse_ok": False,
                 "schema_valid": False,
                 "error_type": type(exc).__name__,
-                "retry_count": retry_count,
+                "retry_count": attempt,
                 "latency_ms": latency_ms,
-                "prompt_tokens": 0,
-                "completion_tokens": 0,
-                "reasoning_tokens": 0,
-                "estimated_cost_usd": 0.0,
+                "prompt_tokens": prompt_tokens,
+                "completion_tokens": completion_tokens,
+                "reasoning_tokens": reasoning_tokens,
+                "cached_tokens": cached_tokens,
+                "estimated_cost_usd": cost,
             }
 
     raise RuntimeError(f"Unreachable retry loop exit: {last_error}")
@@ -347,52 +383,65 @@ def _append_jsonl(path: Path, record: dict[str, Any]) -> None:
         fh.write(json.dumps(record, ensure_ascii=False) + "\n")
 
 
-def _format_preview(role_outputs: list[tuple[str, dict[str, Any] | None]]) -> str:
-    """블라인드 채점 시트에서 바로 검토할 수 있도록 핵심 응답 요약을 만든다."""
+def _format_preview(role_outputs: list[tuple[int, str, dict[str, Any] | None]]) -> str:
+    """블라인드 채점 시트에서 바로 검토할 수 있도록 턴 번호와 content·question 요약을 만든다."""
     lines: list[str] = []
-    for role, parsed in role_outputs:
+    for turn_idx, role, parsed in role_outputs:
         if not parsed:
-            lines.append(f"[{role}] ERROR")
+            lines.append(f"[T{turn_idx} {role}] ERROR")
             continue
         if role == "Planner":
+            drafts = [f"{d['category']}: {d['content']}" for d in parsed.get("drafts", [])]
             lines.append(
-                f"[Planner] drafts={[d['category'] for d in parsed.get('drafts', [])]} "
+                f"[T{turn_idx} Planner] drafts={drafts} "
                 f"missing={parsed.get('missing_categories', [])} "
+                f"next_stage={parsed.get('next_stage', '')} "
                 f"next_q={parsed.get('next_question', '')}"
             )
         elif role == "Interviewer":
+            suggs = [f"{s['category']}: {s['content']}" for s in parsed.get("suggestions", [])]
             lines.append(
-                f"[Interviewer] suggestions={[s['category'] for s in parsed.get('suggestions', [])]} "
+                f"[T{turn_idx} Interviewer] suggestions={suggs} "
                 f"next_stage={parsed.get('next_stage', '')} "
                 f"next_q={parsed.get('next_question', '')}"
             )
         elif role == "Critic":
             issues_desc = [
-                f"{it.get('type')}({it.get('categories')}): {it.get('description')}"
+                f"{it.get('type')}({it.get('categories')}): {it.get('description')} [Q: {it.get('question')}]"
                 for it in parsed.get("issues", [])
             ]
-            lines.append(f"[Critic] issues={issues_desc}")
+            lines.append(f"[T{turn_idx} Critic] issues={issues_desc}")
         elif role == "Evaluator":
-            lines.append(f"[Evaluator] checklist_len={len(parsed.get('checklist', []))}")
+            items = [f"{it.get('category')}={it.get('score')}" for it in parsed.get("checklist", [])]
+            lines.append(f"[T{turn_idx} Evaluator] checklist={items}")
         elif role == "Writer":
             secs = [f"{s.get('category')}: {s.get('content')}" for s in parsed.get("sections", [])]
-            lines.append(f"[Writer] sections={secs}")
+            lines.append(f"[T{turn_idx} Writer] sections={secs}")
     return " | ".join(lines)
 
 
-def _create_blind_mapping(models: list[str], seed: int) -> tuple[dict[str, str], dict[str, str]]:
-    """모델명을 Model_A, Model_B 등으로 무작위 매핑한다."""
-    rng = random.Random(seed)
-    shuffled = list(models)
-    rng.shuffle(shuffled)
-    model_to_blind: dict[str, str] = {}
-    blind_to_model: dict[str, str] = {}
-    for idx, model_id in enumerate(shuffled):
-        suffix = string.ascii_uppercase[idx] if idx < len(string.ascii_uppercase) else str(idx + 1)
-        label = f"Model_{suffix}"
-        model_to_blind[model_id] = label
-        blind_to_model[label] = model_id
-    return model_to_blind, blind_to_model
+def _format_blind_markdown_entry(
+    blind_label: str,
+    scenario: dict[str, Any],
+    repeat_index: int,
+    role_outputs: list[tuple[int, str, dict[str, Any] | None]],
+) -> str:
+    """model_id를 완전히 제거한 블라인드 채점 전용 상세 응답 블록을 생성한다."""
+    lines = [
+        f"## {blind_label} — `{scenario['scenario_id']}` (Repeat {repeat_index})",
+        "",
+    ]
+    for turn_idx, role, parsed in role_outputs:
+        lines.append(f"### Turn {turn_idx} · {role}")
+        if not parsed:
+            lines.append("- _(오류 발생)_")
+            lines.append("")
+            continue
+        lines.append("```json")
+        lines.append(json.dumps(parsed, ensure_ascii=False, indent=2))
+        lines.append("```")
+        lines.append("")
+    return "\n".join(lines)
 
 
 def run_comparison(
@@ -430,8 +479,7 @@ def run_comparison(
         raw_logs_path.unlink()
 
     summary_rows: list[dict[str, Any]] = []
-    scoring_rows: list[dict[str, Any]] = []
-    model_to_blind, blind_to_model = _create_blind_mapping(models, seed)
+    scoring_entries: list[dict[str, Any]] = []
     generation_params = {
         "temperature": None,
         "reasoning_effort": reasoning_effort,
@@ -516,6 +564,7 @@ def run_comparison(
             "prompt_tokens": result["prompt_tokens"],
             "completion_tokens": result["completion_tokens"],
             "reasoning_tokens": result["reasoning_tokens"],
+            "cached_tokens": result["cached_tokens"],
             "estimated_cost_usd": result["estimated_cost_usd"],
             "generation_params": generation_params,
         }
@@ -523,16 +572,17 @@ def run_comparison(
         return result
 
     try:
-        for scenario in scenarios:
-            exec_cfg = scenario["execution"]
-            gt = scenario["ground_truth"]
-            for model_id in models:
-                for repeat_index in range(1, repeat + 1):
+        # Interleave repeat -> scenario -> model so partial budget runs remain balanced across models
+        for repeat_index in range(1, repeat + 1):
+            for scenario in scenarios:
+                exec_cfg = scenario["execution"]
+                gt = scenario["ground_truth"]
+                for model_id in models:
                     plan_state = init_plan_state()
                     history_lines: list[str] = []
-                    project_title = scenario["title"]
+                    project_title = ""
                     call_results: list[dict[str, Any]] = []
-                    role_outputs: list[tuple[str, dict[str, Any] | None]] = []
+                    role_outputs: list[tuple[int, str, dict[str, Any] | None]] = []
 
                     turns = scenario["turns"]
                     for turn_obj in turns:
@@ -552,19 +602,25 @@ def run_comparison(
                             project_title=project_title,
                         )
                         call_results.append(res)
-                        role_outputs.append((role, res["parsed"]))
+                        role_outputs.append((turn_idx, role, res["parsed"]))
 
                         if role == "Planner" and res["parsed"] and res["parsed"].get("project_title"):
                             project_title = res["parsed"]["project_title"]
 
                         history_lines.append(f"Turn {turn_idx} 사용자: {user_msg}")
-                        next_q = (res["parsed"] or {}).get("next_question", "")
+                        next_q = ((res["parsed"] or {}).get("next_question") or "").strip()
                         if next_q:
                             history_lines.append(f"Turn {turn_idx} IDEON 질문: {next_q}")
 
+                        has_confirmed = any(v["status"] == "CONFIRMED" for v in plan_state.values())
                         should_call_critic = (
                             exec_cfg["invoke_critic_after_confirm"]
-                            and (len(turns) == 1 or turn_idx == len(turns) or turn_obj["action"] == "send_message_and_update")
+                            and has_confirmed
+                            and (
+                                len(turns) == 1
+                                or turn_idx == len(turns)
+                                or turn_obj["action"] == "send_message_and_update"
+                            )
                         )
                         if should_call_critic:
                             c_res = invoke_role(
@@ -579,7 +635,7 @@ def run_comparison(
                                 project_title=project_title,
                             )
                             call_results.append(c_res)
-                            role_outputs.append(("Critic", c_res["parsed"]))
+                            role_outputs.append((turn_idx, "Critic", c_res["parsed"]))
 
                     if exec_cfg["invoke_evaluator_on_complete"]:
                         e_res = invoke_role(
@@ -594,7 +650,7 @@ def run_comparison(
                             project_title=project_title,
                         )
                         call_results.append(e_res)
-                        role_outputs.append(("Evaluator", e_res["parsed"]))
+                        role_outputs.append((len(turns), "Evaluator", e_res["parsed"]))
 
                     if exec_cfg["invoke_writer_on_complete"]:
                         w_res = invoke_role(
@@ -609,7 +665,7 @@ def run_comparison(
                             project_title=project_title,
                         )
                         call_results.append(w_res)
-                        role_outputs.append(("Writer", w_res["parsed"]))
+                        role_outputs.append((len(turns), "Writer", w_res["parsed"]))
 
                     call_count = len(call_results)
                     schema_pass = sum(1 for r in call_results if r["schema_valid"])
@@ -635,27 +691,33 @@ def run_comparison(
                         }
                     )
 
-                    scoring_rows.append(
+                    scoring_entries.append(
                         {
-                            "blind_label": model_to_blind[model_id],
-                            "scenario_id": scenario["scenario_id"],
-                            "track": scenario["track"],
+                            "model_id": model_id,
+                            "scenario": scenario,
                             "repeat_index": repeat_index,
-                            "ground_truth_missing_count": len(gt["missing_categories"]),
-                            "ground_truth_issue_count": len(gt["expected_issues"]),
-                            "ground_truth_constraint_count": len(gt["confirmed_constraints"]),
-                            "model_output_preview": _format_preview(role_outputs),
-                            "missing_tp": "",
-                            "missing_fp": "",
-                            "issue_tp": "",
-                            "issue_fp": "",
-                            "context_kept": "",
-                            "question_score_avg": "",
-                            "hallucination_count": "",
-                            "total_spec_items": "",
-                            "completeness_score": "",
-                            "error_tags": "",
-                            "notes": "",
+                            "role_outputs": role_outputs,
+                            "row": {
+                                "blind_label": "",
+                                "scenario_id": scenario["scenario_id"],
+                                "track": scenario["track"],
+                                "repeat_index": repeat_index,
+                                "ground_truth_missing_count": len(gt["missing_categories"]),
+                                "ground_truth_issue_count": len(gt["expected_issues"]),
+                                "ground_truth_constraint_count": len(gt["confirmed_constraints"]),
+                                "model_output_preview": _format_preview(role_outputs),
+                                "missing_tp": "",
+                                "missing_fp": "",
+                                "issue_tp": "",
+                                "issue_fp": "",
+                                "context_kept": "",
+                                "question_score_avg": "",
+                                "hallucination_count": "",
+                                "total_spec_items": "",
+                                "completeness_score": "",
+                                "error_tags": "",
+                                "notes": "",
+                            },
                         }
                     )
     except BudgetExceededError as exc:
@@ -669,6 +731,29 @@ def run_comparison(
             writer.writeheader()
             writer.writerows(summary_rows)
 
+    # Assign independent per-item blind IDs (item_001...) and shuffle rows
+    item_to_meta: dict[str, dict[str, Any]] = {}
+    scoring_rows: list[dict[str, Any]] = []
+    blind_md_sections = ["# 🔒 블라인드 채점용 모델 응답 모음", ""]
+
+    if scoring_entries:
+        rng = random.Random(seed)
+        rng.shuffle(scoring_entries)
+        for idx, entry in enumerate(scoring_entries, start=1):
+            item_id = f"item_{idx:03d}"
+            entry["row"]["blind_label"] = item_id
+            scoring_rows.append(entry["row"])
+            item_to_meta[item_id] = {
+                "model_id": entry["model_id"],
+                "scenario_id": entry["scenario"]["scenario_id"],
+                "repeat_index": entry["repeat_index"],
+            }
+            blind_md_sections.append(
+                _format_blind_markdown_entry(
+                    item_id, entry["scenario"], entry["repeat_index"], entry["role_outputs"]
+                )
+            )
+
     blind_key_path = output_dir / "blind_key.json"
     blind_key_payload = {
         "seed": seed,
@@ -676,17 +761,19 @@ def run_comparison(
         "mock": mock,
         "budget_stopped": budget_stopped,
         "cumulative_cost_usd": cumulative_cost_usd,
-        "blind_to_model": blind_to_model,
+        "item_to_meta": item_to_meta,
+        "blind_to_model": {k: v["model_id"] for k, v in item_to_meta.items()},
     }
     blind_key_path.write_text(
         json.dumps(blind_key_payload, ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
 
+    blind_responses_path = output_dir / "blind_responses.md"
+    blind_responses_path.write_text("\n".join(blind_md_sections), encoding="utf-8")
+
     scoring_path = output_dir / "blind_scoring_sheet.csv"
     if scoring_rows:
-        rng = random.Random(seed)
-        rng.shuffle(scoring_rows)
         with scoring_path.open("w", encoding="utf-8-sig", newline="") as fh:
             writer = csv.DictWriter(fh, fieldnames=list(scoring_rows[0].keys()))
             writer.writeheader()
