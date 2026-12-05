@@ -1,0 +1,11 @@
+{
+  "seed": 42,
+  "reasoning_effort": "low",
+  "mock": false,
+  "budget_stopped": false,
+  "cumulative_cost_usd": 0.30989,
+  "blind_to_model": {
+    "Model_A": "gpt-5.4-mini",
+    "Model_B": "gpt-6.1-terra"
+  }
+}
