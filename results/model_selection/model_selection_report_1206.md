@@ -139,6 +139,9 @@
 - **모순 탐지 약화·하락 원인 분석 및 개선 포인트**:
   - **`reasoning_effort="low"`에서의 추론 토큰 부족**: `dev_02` Critic 평균 추론 토큰이 `Terra` `105`개(`dev_03` `18.5`개)로 `gpt-6-luna`(`189`개), `gemini-4-hydrogen`(`1,116`개)보다 현저히 적어 5단계 `[유형 판정 순서]`를 충분히 거치지 못하고 직관적으로 약화 분류하는 경향을 보였습니다.
   - **`UNCLEAR` 차단 → `MISSING` 우회('풍선 효과')**: `3e4aefc` `critic.md`가 `UNCLEAR` 오분류만 명시적으로 금지하면서, 보수적 성향의 `Terra`가 1차(`12/5`)의 `UNCLEAR`/`RISK` 판정을 `CONTRADICTION`이 아닌 `"방안·방법이 정해져 있지 않다"`는 `MISSING`으로 우회 분류했습니다(`item_031`, `item_017`). 또한 `r3`(`item_014`)에서는 시니어 사진 업로드 UX 장벽(`#1 MISALIGNED`)과 2주 해커톤 범위(`#2 RISK`)를 분리 지적하느라 3개 이슈 슬롯 중 2개를 `issue_3`에 소진해 `issue_1`(익명 모순)이 밀려났습니다. *(단 `dev_03` 모순·누락은 1·2차 모두 6/6 정탐 유지)*
+  - **외부 벤치마크 근거 *(모델 정렬 특성과의 일치)***:
+    - **보수적 유보 정렬(Conservative Abstention)**: Artificial Analysis(`AA-Omniscience`) 평가에서 `gpt-6.1-terra`는 전작 대비 불확실한 상황에서 추측·단정하는 비율(guess rate)이 `88% → 38%`로 크게 낮아지도록 정렬되어, 강한 단정보다 정보 부족·한계를 유보(abstain)하는 성향이 강합니다. 이 특성이 `Planner`에서는 환각 `0%`·누락 탐지 1위(`97.6%`)로 나타난 반면, `Critic`에서는 정면 모순을 `CONTRADICTION` 대신 `"방안 미정(MISSING)"`으로 약화 분류하는 원인으로 작용했습니다.
+    - **문자적(Literal) 해석 vs `Luna`의 분류 특화**: 종합 지능 지수(Artificial Analysis Intelligence Index)는 `Terra`(~51–52)가 `gpt-6-luna`(~28)보다 높지만, `Terra`는 시각 추론·컴퓨터 사용·문자적 규칙 준수에 특화된 반면 `Luna`는 텍스트 분류·추출·라벨링(Decisions API 기반)에 특화된 모델입니다. 실제로 `Terra (medium)`이 `dev_02` 3회 전부 텍스트 표면의 문자적 불일치(`'식단·복약 관리'` 문구 vs MVP 복약 미포함)를 #1 슬롯에 우선 배치한 점과, `Luna`가 `Critic` 유형 분류에서 높고(`86.7%`) 다중 조건·제약 유지에서 흔들린(`90%`) 점이 외부 평가 특성과 정확히 일치합니다.
   - **개선 방안**: `Terra`를 계속 활용할 경우 ① `Critic` 역할만 `reasoning_effort="medium"`으로 상향하거나, ② `critic.md`에 **"정책 금지(익명·무료 등)와 기능의 필수 요구가 충돌할 때는 '방법·조달 방안 미정(`MISSING`)'으로 분류하지 말고 `CONTRADICTION`으로 판정한다"** 는 금지 규칙을 명시적으로 추가하면 회복 가능성이 높습니다. *(반면 `gemini-4-hydrogen`과 `gpt-6-luna`는 현 프롬프트·`low` 설정 그대로도 이미 높은 탐지율을 보여 추가 튜닝 부담이 적습니다.)*
 
 ### 4) `gpt-5.4-mini` — 3회 연속 `dev_03` 제약 유실·내부 모순 재발
