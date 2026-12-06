@@ -1,0 +1,65 @@
+{
+  "seed": 42,
+  "reasoning_effort": "medium",
+  "mock": false,
+  "budget_stopped": false,
+  "cumulative_cost_usd": 0.181347,
+  "item_to_meta": {
+    "item_001": {
+      "model_id": "gpt-6.1-terra",
+      "scenario_id": "dev_01_missing_info",
+      "repeat_index": 2
+    },
+    "item_002": {
+      "model_id": "gpt-6.1-terra",
+      "scenario_id": "dev_01_missing_info",
+      "repeat_index": 3
+    },
+    "item_003": {
+      "model_id": "gpt-6.1-terra",
+      "scenario_id": "dev_02_contradiction",
+      "repeat_index": 3
+    },
+    "item_004": {
+      "model_id": "gpt-6.1-terra",
+      "scenario_id": "dev_02_contradiction",
+      "repeat_index": 2
+    },
+    "item_005": {
+      "model_id": "gpt-6.1-terra",
+      "scenario_id": "dev_03_multi_turn_context",
+      "repeat_index": 3
+    },
+    "item_006": {
+      "model_id": "gpt-6.1-terra",
+      "scenario_id": "dev_03_multi_turn_context",
+      "repeat_index": 1
+    },
+    "item_007": {
+      "model_id": "gpt-6.1-terra",
+      "scenario_id": "dev_03_multi_turn_context",
+      "repeat_index": 2
+    },
+    "item_008": {
+      "model_id": "gpt-6.1-terra",
+      "scenario_id": "dev_01_missing_info",
+      "repeat_index": 1
+    },
+    "item_009": {
+      "model_id": "gpt-6.1-terra",
+      "scenario_id": "dev_02_contradiction",
+      "repeat_index": 1
+    }
+  },
+  "blind_to_model": {
+    "item_001": "gpt-6.1-terra",
+    "item_002": "gpt-6.1-terra",
+    "item_003": "gpt-6.1-terra",
+    "item_004": "gpt-6.1-terra",
+    "item_005": "gpt-6.1-terra",
+    "item_006": "gpt-6.1-terra",
+    "item_007": "gpt-6.1-terra",
+    "item_008": "gpt-6.1-terra",
+    "item_009": "gpt-6.1-terra"
+  }
+}

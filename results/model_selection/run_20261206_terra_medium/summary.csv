@@ -1,0 +1,10 @@
+﻿run_key,scenario_id,dataset,track,model_id,prompt_version,repeat_index,call_count,schema_pass_rate,total_latency_ms,total_prompt_tokens,total_completion_tokens,total_reasoning_tokens,total_cost_usd,error_count,final_confirmed_count
+dev_01_missing_info__gpt-6.1-terra__r1,dev_01_missing_info,dev,single_turn,gpt-6.1-terra,v4_tuned_3e4aefc,1,1,1.0,5856.67,1903,258,28,0.003193,0,0
+dev_02_contradiction__gpt-6.1-terra__r1,dev_02_contradiction,dev,single_turn,gpt-6.1-terra,v4_tuned_3e4aefc,1,2,1.0,22255.28,5286,1746,732,0.014016,0,6
+dev_03_multi_turn_context__gpt-6.1-terra__r1,dev_03_multi_turn_context,dev,multi_turn,gpt-6.1-terra,v4_tuned_3e4aefc,1,8,1.0,56630.57,22944,3966,985,0.042774,0,9
+dev_01_missing_info__gpt-6.1-terra__r2,dev_01_missing_info,dev,single_turn,gpt-6.1-terra,v4_tuned_3e4aefc,2,1,1.0,4854.55,1903,292,64,0.003363,0,0
+dev_02_contradiction__gpt-6.1-terra__r2,dev_02_contradiction,dev,single_turn,gpt-6.1-terra,v4_tuned_3e4aefc,2,2,1.0,23819.14,5296,1823,840,0.014411,0,7
+dev_03_multi_turn_context__gpt-6.1-terra__r2,dev_03_multi_turn_context,dev,multi_turn,gpt-6.1-terra,v4_tuned_3e4aefc,2,8,1.0,59114.84,22919,4174,1292,0.043789,0,9
+dev_01_missing_info__gpt-6.1-terra__r3,dev_01_missing_info,dev,single_turn,gpt-6.1-terra,v4_tuned_3e4aefc,3,1,1.0,4740.19,1903,284,51,0.003323,0,0
+dev_02_contradiction__gpt-6.1-terra__r3,dev_02_contradiction,dev,single_turn,gpt-6.1-terra,v4_tuned_3e4aefc,3,2,1.0,19027.73,5297,1438,441,0.012487,0,6
+dev_03_multi_turn_context__gpt-6.1-terra__r3,dev_03_multi_turn_context,dev,multi_turn,gpt-6.1-terra,v4_tuned_3e4aefc,3,8,1.0,59507.71,22851,4228,1231,0.043991,0,9
