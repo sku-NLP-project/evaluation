@@ -1,7 +1,7 @@
-"""IDEON 모델 선정(gpt-6.1-terra vs gpt-5.4-mini) 비교 실행기.
+"""IDEON 멀티 모델(OpenAI + Gemini) 비교 실행기.
 
 백엔드 `app/prompts/v4/*.md` 와 `app/prompts/README.md` 입력 규격에 맞춰
-scenarios/dev/*.json 시나리오를 모델별·반복 횟수별로 실행하고 JSONL/CSV/블라인드 채점 시트·응답 문서를 생성한다.
+scenarios/*.json 시나리오를 모델별·반복 횟수별로 실행하고 JSONL/CSV/블라인드 채점 시트·응답 문서를 생성한다.
 """
 
 from __future__ import annotations
@@ -15,6 +15,7 @@ import random
 import sys
 import time
 import uuid
+import warnings
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -42,9 +43,10 @@ from scripts.schemas import (
     SuggestionItem,
     WriterOutput,
     estimate_cost_usd,
+    get_model_provider,
 )
 
-DEFAULT_MODELS = ["gpt-6.1-terra", "gpt-5.4-mini"]
+DEFAULT_MODELS = ["gpt-6.1-terra", "gpt-5.4-mini", "gpt-6-luna", "gemini-4-hydrogen"]
 ROLE_PROMPT_FILES = {
     "Planner": "planner.md",
     "Interviewer": "interviewer.md",
@@ -216,9 +218,35 @@ def _extract_usage_metrics(response: Any, model_id: str) -> tuple[int, int, int,
     return prompt_tokens, completion_tokens, reasoning_tokens, cached_tokens, cost
 
 
+def _map_gemini_thinking_level(model_id: str, reasoning_effort: str) -> str:
+    """OpenAI reasoning_effort 값을 Gemini 4 thinking_level로 매핑한다."""
+    if reasoning_effort in ("none", "minimal"):
+        warnings.warn(
+            f"Model {model_id!r} does not support thinking_level={reasoning_effort!r}; falling back to 'low'.",
+            RuntimeWarning,
+            stacklevel=2,
+        )
+        return "low"
+    return reasoning_effort
+
+
+def _extract_gemini_usage_metrics(interaction: Any, model_id: str) -> tuple[int, int, int, int, float]:
+    """Gemini Interactions API usage를 추출하고 thinking 토큰을 포함한 출력 비용을 계산한다."""
+    usage = getattr(interaction, "usage", None)
+    prompt_tokens = int(getattr(usage, "total_input_tokens", 0) or 0)
+    raw_output_tokens = int(getattr(usage, "total_output_tokens", 0) or 0)
+    reasoning_tokens = int(getattr(usage, "total_thought_tokens", 0) or 0)
+    cached_tokens = int(getattr(usage, "total_cached_tokens", 0) or 0)
+    # Gemini API의 total_output_tokens는 total_thought_tokens를 제외하므로 과금 기준에 맞춰 합산한다.
+    completion_tokens = raw_output_tokens + reasoning_tokens
+    cost = estimate_cost_usd(model_id, prompt_tokens, completion_tokens)
+    return prompt_tokens, completion_tokens, reasoning_tokens, cached_tokens, cost
+
+
 def _call_llm_or_mock(
     *,
     client: Any | None,
+    gemini_client: Any | None = None,
     mock: bool,
     model_id: str,
     role: str,
@@ -229,17 +257,26 @@ def _call_llm_or_mock(
     turn_idx: int,
     plan_state: dict[str, dict[str, str]],
 ) -> dict[str, Any]:
-    """OpenAI Responses API(또는 Mock)를 호출하고 로그용 메타데이터를 반환한다."""
+    """OpenAI Responses API 또는 Gemini Interactions API(또는 Mock)를 호출하고 메타데이터를 반환한다."""
     output_model = ROLE_OUTPUT_MODELS[role]
 
     if mock:
         start = time.perf_counter()
         raw_text, parsed_dict = _build_mock_output(role, scenario, turn_idx, plan_state)
         output_model.model_validate_json(raw_text)
-        is_terra = "terra" in model_id
-        latency_ms = round((time.perf_counter() - start) * 1000 + (950.0 if is_terra else 620.0), 2)
+        model_lower = model_id.lower()
+        if "terra" in model_lower:
+            base_latency = 950.0
+        elif "hydrogen" in model_lower:
+            base_latency = 780.0
+        elif "luna" in model_lower:
+            base_latency = 420.0
+        else:
+            base_latency = 620.0
+        latency_ms = round((time.perf_counter() - start) * 1000 + base_latency, 2)
         prompt_tokens = 900 + len(user_input_block) // 2
-        reasoning_tokens = 240 if (is_terra and reasoning_effort != "none") else (140 if reasoning_effort != "none" else 0)
+        has_deep_base = "terra" in model_lower or "hydrogen" in model_lower
+        reasoning_tokens = 240 if (has_deep_base and reasoning_effort != "none") else (140 if reasoning_effort != "none" else 0)
         completion_tokens = 280 + reasoning_tokens
         cost = estimate_cost_usd(model_id, prompt_tokens, completion_tokens)
         return {
@@ -257,7 +294,12 @@ def _call_llm_or_mock(
             "estimated_cost_usd": cost,
         }
 
-    assert client is not None
+    provider = get_model_provider(model_id)
+    if provider == "gemini":
+        assert gemini_client is not None
+    else:
+        assert client is not None
+
     max_retries = 2
     last_error: str | None = None
 
@@ -271,43 +313,53 @@ def _call_llm_or_mock(
         attempt_start = time.perf_counter()
 
         try:
-            response = client.responses.parse(
-                model=model_id,
-                instructions=system_prompt,
-                input=[{"role": "user", "content": user_input_block}],
-                text_format=output_model,
-                reasoning={"effort": reasoning_effort},
-                timeout=60.0,
-            )
-            latency_ms = round((time.perf_counter() - attempt_start) * 1000, 2)
-            prompt_tokens, completion_tokens, reasoning_tokens, cached_tokens, cost = _extract_usage_metrics(
-                response, model_id
-            )
-            parsed_obj = getattr(response, "output_parsed", None)
-            raw_text = getattr(response, "output_text", "") or ""
+            if provider == "gemini":
+                thinking_level = _map_gemini_thinking_level(model_id, reasoning_effort)
+                interaction = gemini_client.interactions.create(
+                    model=model_id,
+                    system_instruction=system_prompt,
+                    input=user_input_block,
+                    response_format={
+                        "type": "text",
+                        "mime_type": "application/json",
+                        "schema": output_model.model_json_schema(),
+                    },
+                    generation_config={"thinking_level": thinking_level},
+                    store=False,
+                    timeout=60.0,
+                )
+                latency_ms = round((time.perf_counter() - attempt_start) * 1000, 2)
+                prompt_tokens, completion_tokens, reasoning_tokens, cached_tokens, cost = (
+                    _extract_gemini_usage_metrics(interaction, model_id)
+                )
+                raw_text = getattr(interaction, "output_text", None) or ""
+                parsed_obj = None
+            else:
+                response = client.responses.parse(
+                    model=model_id,
+                    instructions=system_prompt,
+                    input=[{"role": "user", "content": user_input_block}],
+                    text_format=output_model,
+                    reasoning={"effort": reasoning_effort},
+                    timeout=60.0,
+                )
+                latency_ms = round((time.perf_counter() - attempt_start) * 1000, 2)
+                prompt_tokens, completion_tokens, reasoning_tokens, cached_tokens, cost = _extract_usage_metrics(
+                    response, model_id
+                )
+                parsed_obj = getattr(response, "output_parsed", None)
+                raw_text = getattr(response, "output_text", "") or ""
 
             if parsed_obj is not None:
                 parsed_dict = parsed_obj.model_dump(mode="json")
                 if not raw_text:
                     raw_text = parsed_obj.model_dump_json(ensure_ascii=False)
-                return {
-                    "parsed": parsed_dict,
-                    "raw_response": raw_text,
-                    "json_parse_ok": True,
-                    "schema_valid": True,
-                    "error_type": None,
-                    "retry_count": attempt,
-                    "latency_ms": latency_ms,
-                    "prompt_tokens": prompt_tokens,
-                    "completion_tokens": completion_tokens,
-                    "reasoning_tokens": reasoning_tokens,
-                    "cached_tokens": cached_tokens,
-                    "estimated_cost_usd": cost,
-                }
+            else:
+                validated = output_model.model_validate_json(raw_text)
+                parsed_dict = validated.model_dump(mode="json")
 
-            validated = output_model.model_validate_json(raw_text)
             return {
-                "parsed": validated.model_dump(mode="json"),
+                "parsed": parsed_dict,
                 "raw_response": raw_text,
                 "json_parse_ok": True,
                 "schema_valid": True,
@@ -463,15 +515,29 @@ def run_comparison(
     scenarios = load_scenarios(scenarios_dir)
 
     client = None
+    gemini_client = None
     if not mock:
-        api_key = os.getenv("OPENAI_API_KEY", "").strip()
-        if not api_key:
-            raise EnvironmentError(
-                "OPENAI_API_KEY is not set. Create .env from .env.example or pass --mock for dry run."
-            )
-        from openai import OpenAI
+        needed_providers = {get_model_provider(m) for m in models}
+        if "openai" in needed_providers:
+            api_key = os.getenv("OPENAI_API_KEY", "").strip()
+            if not api_key:
+                raise EnvironmentError(
+                    "OPENAI_API_KEY is not set. Create .env from .env.example or pass --mock for dry run."
+                )
+            from openai import OpenAI
 
-        client = OpenAI(api_key=api_key)
+            client = OpenAI(api_key=api_key)
+        if "gemini" in needed_providers:
+            gemini_api_key = (
+                os.getenv("GEMINI_API_KEY", "").strip() or os.getenv("GOOGLE_API_KEY", "").strip()
+            )
+            if not gemini_api_key:
+                raise EnvironmentError(
+                    "GEMINI_API_KEY is not set. Add GEMINI_API_KEY to .env or pass --mock for dry run."
+                )
+            from google import genai
+
+            gemini_client = genai.Client(api_key=gemini_api_key)
 
     output_dir.mkdir(parents=True, exist_ok=True)
     raw_logs_path = output_dir / "raw_logs.jsonl"
@@ -518,6 +584,7 @@ def run_comparison(
         )
         result = _call_llm_or_mock(
             client=client,
+            gemini_client=gemini_client,
             mock=mock,
             model_id=model_id,
             role=role,
@@ -551,6 +618,7 @@ def run_comparison(
             "role": role,
             "prompt_version": prompt_version,
             "model_id": model_id,
+            "provider": get_model_provider(model_id),
             "state_before": state_before,
             "state_after": copy.deepcopy(plan_state),
             "rendered_prompt": prompts[role],
@@ -788,7 +856,7 @@ def run_comparison(
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Run IDEON model comparison (Terra vs mini).")
+    parser = argparse.ArgumentParser(description="Run IDEON multi-model comparison (OpenAI & Gemini).")
     parser.add_argument("--models", nargs="+", default=DEFAULT_MODELS, help="Model IDs to compare.")
     parser.add_argument("--scenarios-dir", type=Path, default=Path("scenarios/dev"))
     parser.add_argument("--prompts-dir", type=Path, default=Path("prompts/model_selection"))
@@ -796,11 +864,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--repeat", type=int, default=3)
     parser.add_argument(
         "--reasoning-effort",
-        choices=["none", "minimal", "low", "medium", "high"],
+        choices=["none", "minimal", "low", "medium", "high", "xhigh"],
         default="low",
     )
     parser.add_argument("--max-cost-usd", type=float, default=5.0)
-    parser.add_argument("--mock", action="store_true", help="Dry run without calling OpenAI API.")
+    parser.add_argument("--mock", action="store_true", help="Dry run without calling live LLM APIs.")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--output-dir", type=Path, default=None)
     return parser.parse_args(argv)

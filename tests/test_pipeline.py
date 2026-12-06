@@ -40,6 +40,7 @@ from scripts.schemas import (
     PlanCategory,
     PlannerOutput,
     estimate_cost_usd,
+    get_model_provider,
 )
 from scripts.summarize_results import _compute_prf, _summarize_scored_metrics, summarize_run
 
@@ -88,8 +89,15 @@ class PipelineTests(unittest.TestCase):
     def test_cost_estimation_warning_and_budget_guard(self) -> None:
         terra_cost = estimate_cost_usd("gpt-6.1-terra", 1_000_000, 1_000_000)
         mini_cost = estimate_cost_usd("gpt-5.4-mini", 1_000_000, 1_000_000)
+        luna_cost = estimate_cost_usd("gpt-6-luna", 1_000_000, 1_000_000)
+        hydrogen_cost = estimate_cost_usd("gemini-4-hydrogen", 1_000_000, 1_000_000)
         self.assertAlmostEqual(terra_cost, 6.0, places=6)
         self.assertAlmostEqual(mini_cost, 5.25, places=6)
+        self.assertAlmostEqual(luna_cost, 0.60, places=6)
+        self.assertAlmostEqual(hydrogen_cost, 9.0, places=6)
+        self.assertEqual(get_model_provider("gpt-6-luna"), "openai")
+        self.assertEqual(get_model_provider("gemini-4-hydrogen"), "gemini")
+        self.assertEqual(get_model_provider("GEMINI-4-HYDROGEN"), "gemini")
 
         with warnings.catch_warnings(record=True) as w:
             warnings.simplefilter("always")
@@ -217,6 +225,103 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(res["cached_tokens"], 200)
         self.assertAlmostEqual(res["estimated_cost_usd"], estimate_cost_usd("gpt-6.1-terra", 1000, 500), places=6)
 
+    def test_call_llm_gemini_interactions_and_usage_billing(self) -> None:
+        captured_kwargs: dict[str, object] = {}
+        valid_json = PlannerOutput(
+            project_title="테스트",
+            message="분석 완료",
+            drafts=[DraftItem(category=PlanCategory.SERVICE_OVERVIEW, content="개요")],
+            missing_categories=[PlanCategory.FEASIBILITY],
+            next_stage=PlanCategory.FEASIBILITY,
+            next_question="인력은 어떻게 되나요?",
+        ).model_dump_json(ensure_ascii=False)
+
+        def fake_create(**kwargs):
+            captured_kwargs.update(kwargs)
+            return SimpleNamespace(
+                usage=SimpleNamespace(
+                    total_input_tokens=1000,
+                    total_output_tokens=200,
+                    total_thought_tokens=300,
+                    total_cached_tokens=50,
+                ),
+                output_text=valid_json,
+            )
+
+        fake_gemini = SimpleNamespace(interactions=SimpleNamespace(create=fake_create))
+        scenario = {"title": "t", "ground_truth": {"provided_categories": [], "missing_categories": []}}
+
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            res = _call_llm_or_mock(
+                client=None,
+                gemini_client=fake_gemini,
+                mock=False,
+                model_id="gemini-4-hydrogen",
+                role="Planner",
+                system_prompt="sys",
+                user_input_block="user",
+                reasoning_effort="none",
+                scenario=scenario,
+                turn_idx=1,
+                plan_state=init_plan_state(),
+            )
+            self.assertTrue(any(issubclass(w.category, RuntimeWarning) for w in caught))
+
+        self.assertTrue(res["json_parse_ok"])
+        self.assertTrue(res["schema_valid"])
+        self.assertEqual(res["prompt_tokens"], 1000)
+        self.assertEqual(res["completion_tokens"], 500)
+        self.assertEqual(res["reasoning_tokens"], 300)
+        self.assertEqual(res["cached_tokens"], 50)
+        self.assertAlmostEqual(
+            res["estimated_cost_usd"],
+            estimate_cost_usd("gemini-4-hydrogen", 1000, 500),
+            places=6,
+        )
+        self.assertEqual(captured_kwargs["model"], "gemini-4-hydrogen")
+        self.assertEqual(captured_kwargs["system_instruction"], "sys")
+        self.assertEqual(captured_kwargs["input"], "user")
+        self.assertEqual(captured_kwargs["generation_config"], {"thinking_level": "low"})
+        self.assertEqual(captured_kwargs["store"], False)
+        self.assertEqual(captured_kwargs["timeout"], 60.0)
+        self.assertEqual(captured_kwargs["response_format"]["mime_type"], "application/json")
+
+        def fake_bad_create(**kwargs):
+            return SimpleNamespace(
+                usage=SimpleNamespace(
+                    total_input_tokens=400,
+                    total_output_tokens=50,
+                    total_thought_tokens=150,
+                    total_cached_tokens=0,
+                ),
+                output_text="{broken gemini json",
+            )
+
+        bad_gemini = SimpleNamespace(interactions=SimpleNamespace(create=fake_bad_create))
+        bad_res = _call_llm_or_mock(
+            client=None,
+            gemini_client=bad_gemini,
+            mock=False,
+            model_id="gemini-4-hydrogen",
+            role="Planner",
+            system_prompt="sys",
+            user_input_block="user",
+            reasoning_effort="low",
+            scenario=scenario,
+            turn_idx=1,
+            plan_state=init_plan_state(),
+        )
+        self.assertFalse(bad_res["json_parse_ok"])
+        self.assertFalse(bad_res["schema_valid"])
+        self.assertEqual(bad_res["raw_response"], "{broken gemini json")
+        self.assertEqual(bad_res["completion_tokens"], 200)
+        self.assertAlmostEqual(
+            bad_res["estimated_cost_usd"],
+            estimate_cost_usd("gemini-4-hydrogen", 400, 200),
+            places=6,
+        )
+
     def test_whitespace_next_question_not_logged_in_history(self) -> None:
         def fake_call(**kwargs):
             role = kwargs["role"]
@@ -280,10 +385,11 @@ class PipelineTests(unittest.TestCase):
             self.assertNotIn("IDEON 질문", t2_iv["rendered_user_input"])
 
     def test_mock_comparison_and_summarize_end_to_end(self) -> None:
+        all_models = ["gpt-6.1-terra", "gpt-5.4-mini", "gpt-6-luna", "gemini-4-hydrogen"]
         with tempfile.TemporaryDirectory() as tmp:
             out_dir = Path(tmp) / "scored_run"
             run_comparison(
-                models=["gpt-6.1-terra", "gpt-5.4-mini"],
+                models=all_models,
                 scenarios_dir=PROJECT_ROOT / "scenarios" / "dev",
                 prompts_dir=PROJECT_ROOT / "prompts" / "model_selection",
                 prompt_version="v4_draft",
@@ -299,8 +405,8 @@ class PipelineTests(unittest.TestCase):
                 self.assertTrue((out_dir / fname).exists(), f"Missing {fname}")
 
             blind_md = (out_dir / "blind_responses.md").read_text(encoding="utf-8")
-            self.assertNotIn("gpt-6.1-terra", blind_md)
-            self.assertNotIn("gpt-5.4-mini", blind_md)
+            for mid in all_models:
+                self.assertNotIn(mid, blind_md)
             self.assertIn("item_001", blind_md)
 
             scoring_path = out_dir / "blind_scoring_sheet.csv"
@@ -319,8 +425,8 @@ class PipelineTests(unittest.TestCase):
 
             report_path = summarize_run(out_dir)
             report_text = report_path.read_text(encoding="utf-8")
-            self.assertIn("gpt-6.1-terra", report_text)
-            self.assertIn("gpt-5.4-mini", report_text)
+            for mid in all_models:
+                self.assertIn(mid, report_text)
             self.assertIn("시나리오별 세부 비교", report_text)
             self.assertIn("0.0% (0/15)", report_text)
 

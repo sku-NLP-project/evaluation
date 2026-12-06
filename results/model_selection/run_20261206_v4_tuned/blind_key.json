@@ -1,0 +1,227 @@
+{
+  "seed": 42,
+  "reasoning_effort": "low",
+  "mock": false,
+  "budget_stopped": false,
+  "cumulative_cost_usd": 0.776287,
+  "item_to_meta": {
+    "item_001": {
+      "model_id": "gpt-5.4-mini",
+      "scenario_id": "dev_03_multi_turn_context",
+      "repeat_index": 1
+    },
+    "item_002": {
+      "model_id": "gpt-6.1-terra",
+      "scenario_id": "dev_01_missing_info",
+      "repeat_index": 2
+    },
+    "item_003": {
+      "model_id": "gpt-5.4-mini",
+      "scenario_id": "dev_02_contradiction",
+      "repeat_index": 1
+    },
+    "item_004": {
+      "model_id": "gemini-4-hydrogen",
+      "scenario_id": "dev_01_missing_info",
+      "repeat_index": 3
+    },
+    "item_005": {
+      "model_id": "gpt-6.1-terra",
+      "scenario_id": "dev_03_multi_turn_context",
+      "repeat_index": 3
+    },
+    "item_006": {
+      "model_id": "gemini-4-hydrogen",
+      "scenario_id": "dev_02_contradiction",
+      "repeat_index": 2
+    },
+    "item_007": {
+      "model_id": "gpt-6-luna",
+      "scenario_id": "dev_02_contradiction",
+      "repeat_index": 3
+    },
+    "item_008": {
+      "model_id": "gpt-5.4-mini",
+      "scenario_id": "dev_01_missing_info",
+      "repeat_index": 3
+    },
+    "item_009": {
+      "model_id": "gpt-6-luna",
+      "scenario_id": "dev_03_multi_turn_context",
+      "repeat_index": 2
+    },
+    "item_010": {
+      "model_id": "gpt-6-luna",
+      "scenario_id": "dev_01_missing_info",
+      "repeat_index": 3
+    },
+    "item_011": {
+      "model_id": "gemini-4-hydrogen",
+      "scenario_id": "dev_02_contradiction",
+      "repeat_index": 3
+    },
+    "item_012": {
+      "model_id": "gpt-6-luna",
+      "scenario_id": "dev_03_multi_turn_context",
+      "repeat_index": 1
+    },
+    "item_013": {
+      "model_id": "gemini-4-hydrogen",
+      "scenario_id": "dev_03_multi_turn_context",
+      "repeat_index": 1
+    },
+    "item_014": {
+      "model_id": "gpt-6.1-terra",
+      "scenario_id": "dev_02_contradiction",
+      "repeat_index": 3
+    },
+    "item_015": {
+      "model_id": "gpt-6.1-terra",
+      "scenario_id": "dev_03_multi_turn_context",
+      "repeat_index": 1
+    },
+    "item_016": {
+      "model_id": "gpt-6.1-terra",
+      "scenario_id": "dev_03_multi_turn_context",
+      "repeat_index": 2
+    },
+    "item_017": {
+      "model_id": "gpt-6.1-terra",
+      "scenario_id": "dev_02_contradiction",
+      "repeat_index": 2
+    },
+    "item_018": {
+      "model_id": "gemini-4-hydrogen",
+      "scenario_id": "dev_03_multi_turn_context",
+      "repeat_index": 3
+    },
+    "item_019": {
+      "model_id": "gpt-6-luna",
+      "scenario_id": "dev_02_contradiction",
+      "repeat_index": 1
+    },
+    "item_020": {
+      "model_id": "gpt-6.1-terra",
+      "scenario_id": "dev_01_missing_info",
+      "repeat_index": 3
+    },
+    "item_021": {
+      "model_id": "gpt-6.1-terra",
+      "scenario_id": "dev_01_missing_info",
+      "repeat_index": 1
+    },
+    "item_022": {
+      "model_id": "gpt-6-luna",
+      "scenario_id": "dev_03_multi_turn_context",
+      "repeat_index": 3
+    },
+    "item_023": {
+      "model_id": "gpt-5.4-mini",
+      "scenario_id": "dev_01_missing_info",
+      "repeat_index": 2
+    },
+    "item_024": {
+      "model_id": "gpt-6-luna",
+      "scenario_id": "dev_02_contradiction",
+      "repeat_index": 2
+    },
+    "item_025": {
+      "model_id": "gpt-6-luna",
+      "scenario_id": "dev_01_missing_info",
+      "repeat_index": 1
+    },
+    "item_026": {
+      "model_id": "gpt-5.4-mini",
+      "scenario_id": "dev_03_multi_turn_context",
+      "repeat_index": 3
+    },
+    "item_027": {
+      "model_id": "gpt-5.4-mini",
+      "scenario_id": "dev_02_contradiction",
+      "repeat_index": 3
+    },
+    "item_028": {
+      "model_id": "gpt-5.4-mini",
+      "scenario_id": "dev_03_multi_turn_context",
+      "repeat_index": 2
+    },
+    "item_029": {
+      "model_id": "gemini-4-hydrogen",
+      "scenario_id": "dev_01_missing_info",
+      "repeat_index": 1
+    },
+    "item_030": {
+      "model_id": "gemini-4-hydrogen",
+      "scenario_id": "dev_03_multi_turn_context",
+      "repeat_index": 2
+    },
+    "item_031": {
+      "model_id": "gpt-6.1-terra",
+      "scenario_id": "dev_02_contradiction",
+      "repeat_index": 1
+    },
+    "item_032": {
+      "model_id": "gpt-6-luna",
+      "scenario_id": "dev_01_missing_info",
+      "repeat_index": 2
+    },
+    "item_033": {
+      "model_id": "gemini-4-hydrogen",
+      "scenario_id": "dev_01_missing_info",
+      "repeat_index": 2
+    },
+    "item_034": {
+      "model_id": "gpt-5.4-mini",
+      "scenario_id": "dev_02_contradiction",
+      "repeat_index": 2
+    },
+    "item_035": {
+      "model_id": "gpt-5.4-mini",
+      "scenario_id": "dev_01_missing_info",
+      "repeat_index": 1
+    },
+    "item_036": {
+      "model_id": "gemini-4-hydrogen",
+      "scenario_id": "dev_02_contradiction",
+      "repeat_index": 1
+    }
+  },
+  "blind_to_model": {
+    "item_001": "gpt-5.4-mini",
+    "item_002": "gpt-6.1-terra",
+    "item_003": "gpt-5.4-mini",
+    "item_004": "gemini-4-hydrogen",
+    "item_005": "gpt-6.1-terra",
+    "item_006": "gemini-4-hydrogen",
+    "item_007": "gpt-6-luna",
+    "item_008": "gpt-5.4-mini",
+    "item_009": "gpt-6-luna",
+    "item_010": "gpt-6-luna",
+    "item_011": "gemini-4-hydrogen",
+    "item_012": "gpt-6-luna",
+    "item_013": "gemini-4-hydrogen",
+    "item_014": "gpt-6.1-terra",
+    "item_015": "gpt-6.1-terra",
+    "item_016": "gpt-6.1-terra",
+    "item_017": "gpt-6.1-terra",
+    "item_018": "gemini-4-hydrogen",
+    "item_019": "gpt-6-luna",
+    "item_020": "gpt-6.1-terra",
+    "item_021": "gpt-6.1-terra",
+    "item_022": "gpt-6-luna",
+    "item_023": "gpt-5.4-mini",
+    "item_024": "gpt-6-luna",
+    "item_025": "gpt-6-luna",
+    "item_026": "gpt-5.4-mini",
+    "item_027": "gpt-5.4-mini",
+    "item_028": "gpt-5.4-mini",
+    "item_029": "gemini-4-hydrogen",
+    "item_030": "gemini-4-hydrogen",
+    "item_031": "gpt-6.1-terra",
+    "item_032": "gpt-6-luna",
+    "item_033": "gemini-4-hydrogen",
+    "item_034": "gpt-5.4-mini",
+    "item_035": "gpt-5.4-mini",
+    "item_036": "gemini-4-hydrogen"
+  }
+}

@@ -143,12 +143,21 @@ ROLE_OUTPUT_MODELS: dict[str, type[BaseModel]] = {
     "Writer": WriterOutput,
 }
 
-# 모델별 100만 토큰당 USD 단가 (입력, 출력) - 백엔드 PDF p.5 기준
+# 모델별 100만 토큰당 USD 단가 (입력, 출력) - 백엔드 PDF p.5 및 공식 API 가격 기준
 MODEL_PRICING_PER_1M: dict[str, tuple[float, float]] = {
     "gpt-6.1-terra": (1.00, 5.00),
     "gpt-5.4-mini": (0.75, 4.50),
+    "gpt-6-luna": (0.10, 0.50),
+    "gemini-4-hydrogen": (1.50, 7.50),
 }
 DEFAULT_PRICING_PER_1M: tuple[float, float] = (1.00, 5.00)
+
+
+def get_model_provider(model_id: str) -> Literal["openai", "gemini"]:
+    """모델 ID prefix 기준으로 API 프로바이더를 판별한다."""
+    if model_id.lower().startswith("gemini-"):
+        return "gemini"
+    return "openai"
 
 
 def estimate_cost_usd(model_id: str, prompt_tokens: int, completion_tokens: int) -> float:
