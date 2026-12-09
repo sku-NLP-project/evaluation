@@ -1,0 +1,10 @@
+﻿run_key,scenario_id,dataset,track,model_id,prompt_version,repeat_index,call_count,schema_pass_rate,total_latency_ms,total_prompt_tokens,total_completion_tokens,total_reasoning_tokens,total_cost_usd,error_count,final_confirmed_count
+dev_01_missing_info__gpt-6-luna__r1,dev_01_missing_info,dev,single_turn,gpt-6-luna,v4_luna_tuned_ca5400e,1,1,1.0,6464.22,2369,170,0,0.000322,0,0
+dev_02_contradiction__gpt-6-luna__r1,dev_02_contradiction,dev,single_turn,gpt-6-luna,v4_luna_tuned_ca5400e,1,2,1.0,12537.07,6058,1345,250,0.001278,0,6
+dev_03_multi_turn_context__gpt-6-luna__r1,dev_03_multi_turn_context,dev,multi_turn,gpt-6-luna,v4_luna_tuned_ca5400e,1,8,1.0,43955.0,25844,4869,1740,0.005019,0,9
+dev_01_missing_info__gpt-6-luna__r2,dev_01_missing_info,dev,single_turn,gpt-6-luna,v4_luna_tuned_ca5400e,2,1,1.0,3373.98,2369,245,0,0.000359,0,0
+dev_02_contradiction__gpt-6-luna__r2,dev_02_contradiction,dev,single_turn,gpt-6-luna,v4_luna_tuned_ca5400e,2,2,1.0,10515.96,6091,1228,115,0.001223,0,6
+dev_03_multi_turn_context__gpt-6-luna__r2,dev_03_multi_turn_context,dev,multi_turn,gpt-6-luna,v4_luna_tuned_ca5400e,2,8,1.0,39433.62,25798,4615,1500,0.004887,0,10
+dev_01_missing_info__gpt-6-luna__r3,dev_01_missing_info,dev,single_turn,gpt-6-luna,v4_luna_tuned_ca5400e,3,1,1.0,2473.48,2369,234,0,0.000354,0,0
+dev_02_contradiction__gpt-6-luna__r3,dev_02_contradiction,dev,single_turn,gpt-6-luna,v4_luna_tuned_ca5400e,3,2,1.0,14272.68,6098,1797,528,0.001508,0,6
+dev_03_multi_turn_context__gpt-6-luna__r3,dev_03_multi_turn_context,dev,multi_turn,gpt-6-luna,v4_luna_tuned_ca5400e,3,8,1.0,37487.81,25776,4059,1239,0.004606,0,9
