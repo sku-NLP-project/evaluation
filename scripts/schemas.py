@@ -9,7 +9,7 @@ from enum import Enum
 from typing import Literal
 import warnings
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class PlanCategory(str, Enum):
@@ -68,6 +68,9 @@ class SuggestionItem(BaseModel):
     reason: str = Field(description="사용자 발화 기반 반영 근거")
 
 
+MAX_ISSUE_CATEGORIES = 3
+
+
 class CriticIssue(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -75,6 +78,12 @@ class CriticIssue(BaseModel):
     categories: list[PlanCategory]
     description: str = Field(description="구체적인 모순·누락·불일치·위험 설명")
     question: str = Field(description="사용자가 해결 방향을 고를 수 있게 묻는 질문")
+
+    @field_validator("categories")
+    @classmethod
+    def _normalize_categories(cls, v: list[PlanCategory]) -> list[PlanCategory]:
+        """중복을 없애고 앞에서부터 최대 3개만 남긴다 (backend 42676be 동일)."""
+        return list(dict.fromkeys(v))[:MAX_ISSUE_CATEGORIES]
 
 
 class ChecklistItem(BaseModel):
@@ -158,7 +167,7 @@ ROLE_OUTPUT_MODELS: dict[str, type[BaseModel]] = {
     "Single": SingleOutput,
 }
 
-MAX_SUGGESTIONS = 2
+MAX_SUGGESTIONS = 3
 MAX_ISSUES = 3
 
 
@@ -189,7 +198,7 @@ def validate_rules(
     if isinstance(output, (CriticOutput, SingleOutput)):
         if len(output.issues) > MAX_ISSUES:
             errors.append(f"issues {len(output.issues)}개 (최대 {MAX_ISSUES})")
-        if any(not 1 <= len(i.categories) <= 3 for i in output.issues):
+        if any(not 1 <= len(i.categories) <= MAX_ISSUE_CATEGORIES for i in output.issues):
             errors.append("issues categories 개수 (1~3)")
     if isinstance(output, EvaluatorOutput):
         cats = [c.category for c in output.checklist]

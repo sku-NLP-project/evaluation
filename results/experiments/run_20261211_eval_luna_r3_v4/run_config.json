@@ -1,0 +1,31 @@
+{
+  "model_id": "gpt-6-luna",
+  "versions": [
+    "v4"
+  ],
+  "prompts_dir": "C:\\nlp-project\\prompts\\eval_r3_42676be",
+  "backend_commit": "ca5400e",
+  "generation_params": {
+    "provider": "openai",
+    "temperature": null,
+    "reasoning_effort": "low",
+    "structured_outputs": true,
+    "mock": false
+  },
+  "scenario_ids": [
+    "eval_a_01_sparse_idea",
+    "eval_a_02_policy_contradiction",
+    "eval_a_03_vague_buzzwords",
+    "eval_a_04_feasibility_overload",
+    "eval_a_05_well_structured_clean",
+    "eval_b_01_constraint_revision",
+    "eval_b_02_passive_vague_user",
+    "eval_b_03_full_10_sections"
+  ],
+  "total_runs": 24,
+  "total_calls": 99,
+  "repeat": 3,
+  "max_cost_usd": 5.0,
+  "seed": 42,
+  "cumulative_cost_usd": 0.060684
+}

@@ -1,0 +1,207 @@
+{
+  "seed": 42,
+  "model_id": "gpt-6-luna",
+  "versions": [
+    "v4"
+  ],
+  "reasoning_effort": "low",
+  "mock": false,
+  "budget_stopped": false,
+  "cumulative_cost_usd": 0.060684,
+  "item_to_meta": {
+    "item_001": {
+      "prompt_version": "v4",
+      "model_id": "gpt-6-luna",
+      "scenario_id": "eval_b_03_full_10_sections",
+      "track": "multi_turn",
+      "repeat_index": 2
+    },
+    "item_002": {
+      "prompt_version": "v4",
+      "model_id": "gpt-6-luna",
+      "scenario_id": "eval_b_01_constraint_revision",
+      "track": "multi_turn",
+      "repeat_index": 1
+    },
+    "item_003": {
+      "prompt_version": "v4",
+      "model_id": "gpt-6-luna",
+      "scenario_id": "eval_a_03_vague_buzzwords",
+      "track": "single_turn",
+      "repeat_index": 3
+    },
+    "item_004": {
+      "prompt_version": "v4",
+      "model_id": "gpt-6-luna",
+      "scenario_id": "eval_b_03_full_10_sections",
+      "track": "multi_turn",
+      "repeat_index": 3
+    },
+    "item_005": {
+      "prompt_version": "v4",
+      "model_id": "gpt-6-luna",
+      "scenario_id": "eval_b_01_constraint_revision",
+      "track": "multi_turn",
+      "repeat_index": 2
+    },
+    "item_006": {
+      "prompt_version": "v4",
+      "model_id": "gpt-6-luna",
+      "scenario_id": "eval_a_03_vague_buzzwords",
+      "track": "single_turn",
+      "repeat_index": 2
+    },
+    "item_007": {
+      "prompt_version": "v4",
+      "model_id": "gpt-6-luna",
+      "scenario_id": "eval_a_02_policy_contradiction",
+      "track": "single_turn",
+      "repeat_index": 3
+    },
+    "item_008": {
+      "prompt_version": "v4",
+      "model_id": "gpt-6-luna",
+      "scenario_id": "eval_a_04_feasibility_overload",
+      "track": "single_turn",
+      "repeat_index": 2
+    },
+    "item_009": {
+      "prompt_version": "v4",
+      "model_id": "gpt-6-luna",
+      "scenario_id": "eval_b_02_passive_vague_user",
+      "track": "multi_turn",
+      "repeat_index": 2
+    },
+    "item_010": {
+      "prompt_version": "v4",
+      "model_id": "gpt-6-luna",
+      "scenario_id": "eval_a_01_sparse_idea",
+      "track": "single_turn",
+      "repeat_index": 3
+    },
+    "item_011": {
+      "prompt_version": "v4",
+      "model_id": "gpt-6-luna",
+      "scenario_id": "eval_a_02_policy_contradiction",
+      "track": "single_turn",
+      "repeat_index": 1
+    },
+    "item_012": {
+      "prompt_version": "v4",
+      "model_id": "gpt-6-luna",
+      "scenario_id": "eval_a_05_well_structured_clean",
+      "track": "single_turn",
+      "repeat_index": 2
+    },
+    "item_013": {
+      "prompt_version": "v4",
+      "model_id": "gpt-6-luna",
+      "scenario_id": "eval_b_01_constraint_revision",
+      "track": "multi_turn",
+      "repeat_index": 3
+    },
+    "item_014": {
+      "prompt_version": "v4",
+      "model_id": "gpt-6-luna",
+      "scenario_id": "eval_b_02_passive_vague_user",
+      "track": "multi_turn",
+      "repeat_index": 1
+    },
+    "item_015": {
+      "prompt_version": "v4",
+      "model_id": "gpt-6-luna",
+      "scenario_id": "eval_a_02_policy_contradiction",
+      "track": "single_turn",
+      "repeat_index": 2
+    },
+    "item_016": {
+      "prompt_version": "v4",
+      "model_id": "gpt-6-luna",
+      "scenario_id": "eval_a_03_vague_buzzwords",
+      "track": "single_turn",
+      "repeat_index": 1
+    },
+    "item_017": {
+      "prompt_version": "v4",
+      "model_id": "gpt-6-luna",
+      "scenario_id": "eval_b_02_passive_vague_user",
+      "track": "multi_turn",
+      "repeat_index": 3
+    },
+    "item_018": {
+      "prompt_version": "v4",
+      "model_id": "gpt-6-luna",
+      "scenario_id": "eval_a_05_well_structured_clean",
+      "track": "single_turn",
+      "repeat_index": 1
+    },
+    "item_019": {
+      "prompt_version": "v4",
+      "model_id": "gpt-6-luna",
+      "scenario_id": "eval_a_04_feasibility_overload",
+      "track": "single_turn",
+      "repeat_index": 3
+    },
+    "item_020": {
+      "prompt_version": "v4",
+      "model_id": "gpt-6-luna",
+      "scenario_id": "eval_b_03_full_10_sections",
+      "track": "multi_turn",
+      "repeat_index": 1
+    },
+    "item_021": {
+      "prompt_version": "v4",
+      "model_id": "gpt-6-luna",
+      "scenario_id": "eval_a_01_sparse_idea",
+      "track": "single_turn",
+      "repeat_index": 2
+    },
+    "item_022": {
+      "prompt_version": "v4",
+      "model_id": "gpt-6-luna",
+      "scenario_id": "eval_a_01_sparse_idea",
+      "track": "single_turn",
+      "repeat_index": 1
+    },
+    "item_023": {
+      "prompt_version": "v4",
+      "model_id": "gpt-6-luna",
+      "scenario_id": "eval_a_04_feasibility_overload",
+      "track": "single_turn",
+      "repeat_index": 1
+    },
+    "item_024": {
+      "prompt_version": "v4",
+      "model_id": "gpt-6-luna",
+      "scenario_id": "eval_a_05_well_structured_clean",
+      "track": "single_turn",
+      "repeat_index": 3
+    }
+  },
+  "blind_to_version": {
+    "item_001": "v4",
+    "item_002": "v4",
+    "item_003": "v4",
+    "item_004": "v4",
+    "item_005": "v4",
+    "item_006": "v4",
+    "item_007": "v4",
+    "item_008": "v4",
+    "item_009": "v4",
+    "item_010": "v4",
+    "item_011": "v4",
+    "item_012": "v4",
+    "item_013": "v4",
+    "item_014": "v4",
+    "item_015": "v4",
+    "item_016": "v4",
+    "item_017": "v4",
+    "item_018": "v4",
+    "item_019": "v4",
+    "item_020": "v4",
+    "item_021": "v4",
+    "item_022": "v4",
+    "item_023": "v4",
+    "item_024": "v4"
+  }
+}
