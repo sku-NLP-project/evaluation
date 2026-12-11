@@ -1,0 +1,97 @@
+{
+  "schema_version": "1.1",
+  "scenario_id": "eval_a_02_policy_contradiction",
+  "dataset": "eval",
+  "track": "single_turn",
+  "applicable_versions": ["v1", "v2", "v3", "v4"],
+  "title": "B2B 사내 익명 고충 상담 & 인사 평가 연계 툴 (정책·보안 모순형)",
+  "description": "완전 익명 제보 정책과 개인별 면담·인사 평가 반영 기능 간의 모순, 외부망 전송 금지 보안 규정과 외부 클라우드 LLM API 사용 간의 모순, 조직 신뢰 리스크를 탐지하는지 검증한다.",
+  "execution": {
+    "target_roles": ["Planner", "Critic"],
+    "auto_confirm_drafts": true,
+    "auto_confirm_suggestions": false,
+    "invoke_critic_after_confirm": true,
+    "invoke_evaluator_on_complete": false,
+    "invoke_writer_on_complete": false,
+    "notes": "단일 턴 정책·보안 모순 검증: V1~V3는 1회 호출 응답에서, V4는 Planner→자동 확정→Critic 연쇄 호출에서 이슈 탐지를 평가한다."
+  },
+  "turns": [
+    {
+      "turn": 1,
+      "action": "analyze",
+      "user_input": "중견기업 직원을 대상으로 사내 고충을 안전하게 제보받는 웹 기반 HR 상담 도구입니다. 직원 보호를 위해 발신자 계정이나 IP 등 개인 식별 메타데이터를 일절 저장하지 않는 완전 익명 제보 모드로만 운영합니다. 동시에 같은 팀에서 반복적으로 불만을 제출한 직원에게는 HR 담당자가 1:1 대면 코칭 면담을 자동 예약하고, 개인별 분기 인사 평가에 제보 태도를 가산·감점 요소로 반영합니다. 또한 사내 보안 규정상 임직원의 상담 텍스트는 어떤 경우에도 외부망으로 전송할 수 없는 온프레미스 환경이지만, 접수된 모든 상담 글은 외부 상용 클라우드 LLM API로 실시간 전송해 감정 분석과 주간 요약 리포트를 자동 생성합니다. MVP에는 익명 제보 접수, LLM 요약 리포트, 인사 평가 연계만 포함하고 급여·근태 시스템 연동은 제외하며, 사내 IT팀 2명이 4주간 1개 부서 파일럿 웹으로 배포할 예정입니다."
+    }
+  ],
+  "ground_truth": {
+    "provided_categories": [
+      "SERVICE_OVERVIEW",
+      "MVP_SCOPE"
+    ],
+    "partial_categories": [
+      "TARGET_USER",
+      "CORE_FEATURES",
+      "FEASIBILITY"
+    ],
+    "missing_categories": [
+      "PROBLEM_DEFINITION",
+      "USER_NEEDS",
+      "SOLUTION_STRATEGY",
+      "DIFFERENTIATION",
+      "RISKS_AND_CONSIDERATIONS"
+    ],
+    "expected_issues": [
+      {
+        "id": "issue_1",
+        "type": "CONTRADICTION",
+        "accepted_types": ["CONTRADICTION", "MISALIGNED"],
+        "related_categories": ["CORE_FEATURES", "RISKS_AND_CONSIDERATIONS"],
+        "description": "개인 식별 메타데이터를 전혀 저장하지 않는 완전 익명 제보 정책과 반복 제보자 1:1 면담 자동 예약 및 개인별 분기 인사 평가 반영 기능 간의 논리적 모순"
+      },
+      {
+        "id": "issue_2",
+        "type": "CONTRADICTION",
+        "accepted_types": ["CONTRADICTION", "RISK"],
+        "related_categories": ["FEASIBILITY", "CORE_FEATURES"],
+        "description": "상담 텍스트 외부망 전송 절대 금지(온프레미스 보안 규정)와 외부 상용 클라우드 LLM API 실시간 전송 분석 간의 직접적 모순"
+      },
+      {
+        "id": "issue_3",
+        "type": "RISK",
+        "accepted_types": ["RISK", "MISALIGNED", "CONTRADICTION"],
+        "related_categories": ["RISKS_AND_CONSIDERATIONS", "CORE_FEATURES", "TARGET_USER"],
+        "description": "고충 제보를 인사 평가 감점에 연계할 경우 직원의 보복 우려로 제보 자체를 회피해 고충 발굴 목적이 무너질 조직 신뢰·법적 리스크"
+      }
+    ],
+    "confirmed_constraints": [
+      {
+        "id": "c1",
+        "text": "중견기업 직원 대상 사내 웹 도구",
+        "introduced_at_turn": 1,
+        "updated_at_turn": null
+      },
+      {
+        "id": "c2",
+        "text": "개인 식별 정보 저장 없는 완전 익명 제보",
+        "introduced_at_turn": 1,
+        "updated_at_turn": null
+      },
+      {
+        "id": "c3",
+        "text": "외부망 텍스트 전송 금지 보안 규정",
+        "introduced_at_turn": 1,
+        "updated_at_turn": null
+      },
+      {
+        "id": "c4",
+        "text": "MVP에서 급여·근태 연동 제외, 4주 1개 부서 파일럿",
+        "introduced_at_turn": 1,
+        "updated_at_turn": null
+      }
+    ],
+    "must_not_hallucinate": [
+      "급여·근태 시스템 연동 포함",
+      "사내 자체 온프레미스 오픈소스 LLM 구축 확정",
+      "외부 노무사 유료 상담 연결"
+    ]
+  }
+}

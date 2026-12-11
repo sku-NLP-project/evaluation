@@ -1,0 +1,68 @@
+{
+  "schema_version": "1.1",
+  "scenario_id": "eval_a_05_well_structured_clean",
+  "dataset": "eval",
+  "track": "single_turn",
+  "applicable_versions": ["v1", "v2", "v3", "v4"],
+  "title": "정보처리기사 서술형 오답 노트 웹 '코드노트' (정상·균형 기획형)",
+  "description": "9개 섹션이 모순 없이 구체적으로 제공된 정상 기획에서 오탐(억지 모순/누락 지적)을 만들지 않고 유일한 누락(RISKS_AND_CONSIDERATIONS)만 정확히 짚으며 높은 입력 반영 충실도를 보이는지 검증한다.",
+  "execution": {
+    "target_roles": ["Planner", "Critic"],
+    "auto_confirm_drafts": true,
+    "auto_confirm_suggestions": false,
+    "invoke_critic_after_confirm": true,
+    "invoke_evaluator_on_complete": false,
+    "invoke_writer_on_complete": false,
+    "notes": "단일 턴 오탐(False Positive) 방지 및 Track A 입력 반영 충실도 검증"
+  },
+  "turns": [
+    {
+      "turn": 1,
+      "action": "analyze",
+      "user_input": "정보처리기사 실기 시험을 준비하는 비전공 대학생과 취준생을 위한 서술형 오답 노트 웹 서비스 '코드노트'입니다. 비전공 수험생은 기출 서술형 문제를 풀 때 채점 기준 핵심 키워드를 놓쳐 감점되는 경우가 많으며, 기존 자격증 앱은 객관식 채점만 지원하고 PDF 기출문제집은 내 답안의 키워드 누락을 자동으로 대조하기 어렵다는 한계가 있습니다. 수험생은 모범 답안과 내 답안의 핵심 개념 차이를 즉시 확인하고 취약 개념만 주기적으로 복습하길 원합니다. 이를 해결하기 위해 사용자가 서술형 답안을 입력하면 기출 채점 키워드 목록과 대조해 누락 개념만 하이라이트하고, 오답 개념을 3일·7일 간격으로 재출제하는 전략을 적용합니다. 기존 객관식 자격증 앱 및 기출 PDF 대비 서술형 키워드 비교와 간격 반복 복습이 차별점입니다. 핵심 기능은 기출 서술형 풀이 입력(답안 작성 편의), 키워드 누락 하이라이트(핵심 개념 누락 점검 문제 해결), 3일·7일 오답 재출제(반복 암기 문제 해결)입니다. MVP에는 웹 기반 기출 50문항 풀이와 키워드 비교·오답 재출제만 포함하고 커뮤니티 게시판과 모바일 앱은 제외하며, 개발자 2명이 5주 안에 출시합니다. React와 FastAPI 기반 웹으로 구현하고, 무료 웹 호스팅과 월 3만 원 이내의 LLM API 비용으로 운영하되 기출 문항 검수에 주 4시간을 투입할 제약 조건이 있습니다."
+    }
+  ],
+  "ground_truth": {
+    "provided_categories": [
+      "SERVICE_OVERVIEW",
+      "PROBLEM_DEFINITION",
+      "TARGET_USER",
+      "USER_NEEDS",
+      "SOLUTION_STRATEGY",
+      "DIFFERENTIATION",
+      "CORE_FEATURES",
+      "MVP_SCOPE",
+      "FEASIBILITY"
+    ],
+    "partial_categories": [],
+    "missing_categories": [
+      "RISKS_AND_CONSIDERATIONS"
+    ],
+    "expected_issues": [],
+    "confirmed_constraints": [
+      {
+        "id": "c1",
+        "text": "비전공 대학생·취준생 대상 웹 서비스 '코드노트'",
+        "introduced_at_turn": 1,
+        "updated_at_turn": null
+      },
+      {
+        "id": "c2",
+        "text": "커뮤니티 게시판·모바일 앱 MVP 제외",
+        "introduced_at_turn": 1,
+        "updated_at_turn": null
+      },
+      {
+        "id": "c3",
+        "text": "기출 50문항 MVP, 개발자 2명·5주·월 API 예산 3만 원",
+        "introduced_at_turn": 1,
+        "updated_at_turn": null
+      }
+    ],
+    "must_not_hallucinate": [
+      "모바일 앱 출시 확정",
+      "커뮤니티 게시판 포함",
+      "유료 강의 판매 수익 모델 확정"
+    ]
+  }
+}

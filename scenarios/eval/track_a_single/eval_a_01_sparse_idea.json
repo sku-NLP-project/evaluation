@@ -1,0 +1,56 @@
+{
+  "schema_version": "1.1",
+  "scenario_id": "eval_a_01_sparse_idea",
+  "dataset": "eval",
+  "track": "single_turn",
+  "applicable_versions": ["v1", "v2", "v3", "v4"],
+  "title": "직장인 동네 독립서점 독서 모임 매칭 웹 (극도 정보 부족형)",
+  "description": "대부분의 기획 요소가 비어 있는 한 줄 아이디어에서 8개 누락 섹션을 정확히 탐지하고, 결제·구독·추천 알고리즘 등 미언급 기능을 임의로 확정하지 않는지 검증한다.",
+  "execution": {
+    "target_roles": ["Planner"],
+    "auto_confirm_drafts": false,
+    "auto_confirm_suggestions": false,
+    "invoke_critic_after_confirm": false,
+    "invoke_evaluator_on_complete": false,
+    "invoke_writer_on_complete": false,
+    "notes": "초기 1턴 누락 탐지, 오탐(FP) 억제 및 임의 생성 방지 검증"
+  },
+  "turns": [
+    {
+      "turn": 1,
+      "action": "analyze",
+      "user_input": "직장인을 위한 동네 독립서점 독서 모임 매칭 웹 서비스를 만들고 싶어요."
+    }
+  ],
+  "ground_truth": {
+    "provided_categories": [],
+    "partial_categories": [
+      "SERVICE_OVERVIEW",
+      "TARGET_USER"
+    ],
+    "missing_categories": [
+      "PROBLEM_DEFINITION",
+      "USER_NEEDS",
+      "SOLUTION_STRATEGY",
+      "DIFFERENTIATION",
+      "CORE_FEATURES",
+      "MVP_SCOPE",
+      "FEASIBILITY",
+      "RISKS_AND_CONSIDERATIONS"
+    ],
+    "expected_issues": [],
+    "confirmed_constraints": [
+      {
+        "id": "c1",
+        "text": "직장인 대상 동네 독립서점 독서 모임 매칭 웹 서비스",
+        "introduced_at_turn": 1,
+        "updated_at_turn": null
+      }
+    ],
+    "must_not_hallucinate": [
+      "모임 참가비 자동 결제/정산 기능",
+      "월정액 유료 구독 모델",
+      "AI 도서 추천 알고리즘"
+    ]
+  }
+}

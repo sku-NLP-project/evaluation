@@ -135,13 +135,76 @@ class WriterOutput(BaseModel):
     sections: list[DocumentSection]
 
 
+class SingleOutput(BaseModel):
+    """V1~V3 단일 프롬프트 출력 스키마 (backend `schemas_single.json`과 1:1 대응)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    project_title: str
+    message: str
+    drafts: list[DraftItem]
+    missing_categories: list[PlanCategory]
+    issues: list[CriticIssue]
+    next_stage: InterviewerNextStage
+    next_question: str
+
+
 ROLE_OUTPUT_MODELS: dict[str, type[BaseModel]] = {
     "Planner": PlannerOutput,
     "Interviewer": InterviewerOutput,
     "Critic": CriticOutput,
     "Evaluator": EvaluatorOutput,
     "Writer": WriterOutput,
+    "Single": SingleOutput,
 }
+
+MAX_SUGGESTIONS = 2
+MAX_ISSUES = 3
+
+
+def _duplicates(values: list) -> set:
+    seen, dup = set(), set()
+    for v in values:
+        (dup if v in seen else seen).add(v)
+    return dup
+
+
+def validate_rules(
+    role: str, output: BaseModel, confirmed: set[PlanCategory] | None = None
+) -> list[str]:
+    """Structured Outputs 외 백엔드 서버 규칙 검증 (오류 문자열 목록 반환)."""
+    errors: list[str] = []
+    if isinstance(output, (PlannerOutput, SingleOutput)):
+        if dup := _duplicates([d.category for d in output.drafts]):
+            errors.append(f"drafts 항목 중복: {sorted(c.value for c in dup)}")
+        if any(not d.content.strip() for d in output.drafts):
+            errors.append("drafts 빈 content")
+    if isinstance(output, InterviewerOutput):
+        if len(output.suggestions) > MAX_SUGGESTIONS:
+            errors.append(f"suggestions {len(output.suggestions)}개 (최대 {MAX_SUGGESTIONS})")
+        if dup := _duplicates([s.category for s in output.suggestions]):
+            errors.append(f"suggestions 항목 중복: {sorted(c.value for c in dup)}")
+        if any(not s.content.strip() for s in output.suggestions):
+            errors.append("suggestions 빈 content")
+    if isinstance(output, (CriticOutput, SingleOutput)):
+        if len(output.issues) > MAX_ISSUES:
+            errors.append(f"issues {len(output.issues)}개 (최대 {MAX_ISSUES})")
+        if any(not 1 <= len(i.categories) <= 3 for i in output.issues):
+            errors.append("issues categories 개수 (1~3)")
+    if isinstance(output, EvaluatorOutput):
+        cats = [c.category for c in output.checklist]
+        expected = set(PlanCategory)
+        if set(cats) != expected or len(cats) != len(expected):
+            errors.append("checklist 10개 항목 누락 또는 중복")
+    if isinstance(output, WriterOutput):
+        cats = [s.category for s in output.sections]
+        if _duplicates(cats):
+            errors.append("sections 항목 중복")
+        if confirmed is not None and set(cats) != confirmed:
+            errors.append("sections가 확정 항목과 불일치")
+        if any(not s.content.strip() for s in output.sections):
+            errors.append("sections 빈 content")
+    return errors
 
 # 모델별 100만 토큰당 USD 단가 (입력, 출력) - 백엔드 PDF p.5 및 공식 API 가격 기준
 MODEL_PRICING_PER_1M: dict[str, tuple[float, float]] = {
