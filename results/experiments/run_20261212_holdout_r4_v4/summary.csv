@@ -1,0 +1,10 @@
+﻿run_key,scenario_id,dataset,track,prompt_version,model_id,repeat_index,call_count,schema_pass_rate,rule_violation_count,error_count,total_latency_ms,total_prompt_tokens,total_completion_tokens,total_reasoning_tokens,total_cost_usd,final_confirmed_count,final_next_stage
+holdout_01_domain_risk_and_scope_mismatch__v4__gpt-6-luna__r1,holdout_01_domain_risk_and_scope_mismatch,holdout,single_turn,v4,gpt-6-luna,1,2,1.0,0,0,11237.37,7313,1548,484,0.001505,7,USER_NEEDS
+holdout_02_vague_buzzwords_and_fintech__v4__gpt-6-luna__r1,holdout_02_vague_buzzwords_and_fintech,holdout,single_turn,v4,gpt-6-luna,1,2,1.0,0,0,8836.15,7124,1010,347,0.001217,6,PROBLEM_DEFINITION
+holdout_03_clean_multi_turn_with_revision__v4__gpt-6-luna__r1,holdout_03_clean_multi_turn_with_revision,holdout,multi_turn,v4,gpt-6-luna,1,9,1.0,0,0,48775.68,33718,6994,2015,0.006869,10,DONE
+holdout_01_domain_risk_and_scope_mismatch__v4__gpt-6-luna__r2,holdout_01_domain_risk_and_scope_mismatch,holdout,single_turn,v4,gpt-6-luna,2,2,1.0,0,0,12288.34,7283,1687,642,0.001571,6,USER_NEEDS
+holdout_02_vague_buzzwords_and_fintech__v4__gpt-6-luna__r2,holdout_02_vague_buzzwords_and_fintech,holdout,single_turn,v4,gpt-6-luna,2,2,1.0,0,0,7626.12,7141,1045,312,0.001237,6,PROBLEM_DEFINITION
+holdout_03_clean_multi_turn_with_revision__v4__gpt-6-luna__r2,holdout_03_clean_multi_turn_with_revision,holdout,multi_turn,v4,gpt-6-luna,2,9,1.0,0,0,42811.51,33313,6160,1917,0.006411,10,DONE
+holdout_01_domain_risk_and_scope_mismatch__v4__gpt-6-luna__r3,holdout_01_domain_risk_and_scope_mismatch,holdout,single_turn,v4,gpt-6-luna,3,2,1.0,0,0,8400.83,7277,1210,239,0.001332,6,USER_NEEDS
+holdout_02_vague_buzzwords_and_fintech__v4__gpt-6-luna__r3,holdout_02_vague_buzzwords_and_fintech,holdout,single_turn,v4,gpt-6-luna,3,2,1.0,0,0,7885.55,7125,1070,391,0.001247,5,PROBLEM_DEFINITION
+holdout_03_clean_multi_turn_with_revision__v4__gpt-6-luna__r3,holdout_03_clean_multi_turn_with_revision,holdout,multi_turn,v4,gpt-6-luna,3,9,1.0,0,0,49079.63,33588,6891,2302,0.006804,10,DONE

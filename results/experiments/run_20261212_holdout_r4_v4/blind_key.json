@@ -1,0 +1,87 @@
+{
+  "seed": 42,
+  "model_id": "gpt-6-luna",
+  "versions": [
+    "v4"
+  ],
+  "reasoning_effort": "low",
+  "mock": false,
+  "budget_stopped": false,
+  "cumulative_cost_usd": 0.028193,
+  "item_to_meta": {
+    "item_001": {
+      "prompt_version": "v4",
+      "model_id": "gpt-6-luna",
+      "scenario_id": "holdout_01_domain_risk_and_scope_mismatch",
+      "track": "single_turn",
+      "repeat_index": 2
+    },
+    "item_002": {
+      "prompt_version": "v4",
+      "model_id": "gpt-6-luna",
+      "scenario_id": "holdout_01_domain_risk_and_scope_mismatch",
+      "track": "single_turn",
+      "repeat_index": 3
+    },
+    "item_003": {
+      "prompt_version": "v4",
+      "model_id": "gpt-6-luna",
+      "scenario_id": "holdout_02_vague_buzzwords_and_fintech",
+      "track": "single_turn",
+      "repeat_index": 3
+    },
+    "item_004": {
+      "prompt_version": "v4",
+      "model_id": "gpt-6-luna",
+      "scenario_id": "holdout_02_vague_buzzwords_and_fintech",
+      "track": "single_turn",
+      "repeat_index": 2
+    },
+    "item_005": {
+      "prompt_version": "v4",
+      "model_id": "gpt-6-luna",
+      "scenario_id": "holdout_03_clean_multi_turn_with_revision",
+      "track": "multi_turn",
+      "repeat_index": 3
+    },
+    "item_006": {
+      "prompt_version": "v4",
+      "model_id": "gpt-6-luna",
+      "scenario_id": "holdout_03_clean_multi_turn_with_revision",
+      "track": "multi_turn",
+      "repeat_index": 1
+    },
+    "item_007": {
+      "prompt_version": "v4",
+      "model_id": "gpt-6-luna",
+      "scenario_id": "holdout_03_clean_multi_turn_with_revision",
+      "track": "multi_turn",
+      "repeat_index": 2
+    },
+    "item_008": {
+      "prompt_version": "v4",
+      "model_id": "gpt-6-luna",
+      "scenario_id": "holdout_01_domain_risk_and_scope_mismatch",
+      "track": "single_turn",
+      "repeat_index": 1
+    },
+    "item_009": {
+      "prompt_version": "v4",
+      "model_id": "gpt-6-luna",
+      "scenario_id": "holdout_02_vague_buzzwords_and_fintech",
+      "track": "single_turn",
+      "repeat_index": 1
+    }
+  },
+  "blind_to_version": {
+    "item_001": "v4",
+    "item_002": "v4",
+    "item_003": "v4",
+    "item_004": "v4",
+    "item_005": "v4",
+    "item_006": "v4",
+    "item_007": "v4",
+    "item_008": "v4",
+    "item_009": "v4"
+  }
+}

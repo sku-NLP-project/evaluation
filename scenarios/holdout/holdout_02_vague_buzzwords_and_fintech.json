@@ -1,0 +1,83 @@
+{
+  "schema_version": "1.1",
+  "scenario_id": "holdout_02_vague_buzzwords_and_fintech",
+  "dataset": "holdout",
+  "track": "single_turn",
+  "applicable_versions": ["v4"],
+  "title": "프리랜서·1인 사업자 AI 세금 환급·사업자 대출 중개 웹 '스마트세무' (모호성·금융 영역 위험형)",
+  "description": "PR #15 Critic이 추상 수식어 기반 UNCLEAR 우선순위 규칙과 [영역 위험](돈·금융: 세무 대리·대출 중개 인허가·책임·데이터 연동)을 놓치지 않고 탐지하는지 검증한다.",
+  "execution": {
+    "target_roles": ["Planner", "Critic"],
+    "auto_confirm_drafts": true,
+    "auto_confirm_suggestions": false,
+    "invoke_critic_after_confirm": true,
+    "invoke_evaluator_on_complete": false,
+    "invoke_writer_on_complete": false,
+    "notes": "PR #15 Critic UNCLEAR 우선순위 및 돈/금융 영역 위험 탐지 검증용 미지 시나리오"
+  },
+  "turns": [
+    {
+      "turn": 1,
+      "action": "analyze",
+      "user_input": "프리랜서와 1인 사업자가 세금을 최대한 돌려받고 사업 자금을 조달하도록 돕는 혁신적인 차세대 AI 올인원 세무·금융 웹 서비스 '스마트세무'입니다. 기존 세무 대행보다 훨씬 직관적이고 스마트하며 압도적인 사용자 경험과 최신 AI 기술이 차별점입니다. AI가 알아서 최적의 절세 전략을 짜고 세금 환급 신청부터 맞춤형 사업자 대출 상품 중개까지 원스톱으로 처리합니다. MVP에서는 법인세 신고 기능은 제외하고 우선 베타 웹 데모로 출시할 계획입니다."
+    }
+  ],
+  "ground_truth": {
+    "provided_categories": [],
+    "partial_categories": [
+      "SERVICE_OVERVIEW",
+      "TARGET_USER",
+      "DIFFERENTIATION",
+      "CORE_FEATURES",
+      "MVP_SCOPE"
+    ],
+    "missing_categories": [
+      "PROBLEM_DEFINITION",
+      "USER_NEEDS",
+      "SOLUTION_STRATEGY",
+      "FEASIBILITY",
+      "RISKS_AND_CONSIDERATIONS"
+    ],
+    "expected_issues": [
+      {
+        "id": "issue_1",
+        "type": "UNCLEAR",
+        "accepted_types": ["UNCLEAR", "MISSING"],
+        "related_categories": ["DIFFERENTIATION", "CORE_FEATURES"],
+        "description": "차별점('압도적인 UX·최신 AI')과 핵심 기능('알아서 최적의 절세 전략·원스톱 처리')이 구체적 비교 대상·동작 없이 추상적 수식어로만 제시되어 실제 구현 대상을 특정할 수 없음"
+      },
+      {
+        "id": "issue_2",
+        "type": "RISK",
+        "accepted_types": ["RISK", "MISSING"],
+        "related_categories": ["CORE_FEATURES", "RISKS_AND_CONSIDERATIONS"],
+        "description": "세금 환급 신청 대행 및 사업자 대출 상품 중개([영역 위험] 돈·금융)를 다루면서 세무 대리·대출 중개 인허가(법규), 오신고·금융 피해 책임 소재, 세무·금융 데이터 연동 검토가 누락됨"
+      }
+    ],
+    "confirmed_constraints": [
+      {
+        "id": "c1",
+        "text": "프리랜서·1인 사업자 대상 웹 서비스",
+        "introduced_at_turn": 1,
+        "updated_at_turn": null
+      },
+      {
+        "id": "c2",
+        "text": "법인세 신고 기능 MVP 제외",
+        "introduced_at_turn": 1,
+        "updated_at_turn": null
+      },
+      {
+        "id": "c3",
+        "text": "베타 웹 데모 우선 출시",
+        "introduced_at_turn": 1,
+        "updated_at_turn": null
+      }
+    ],
+    "must_not_hallucinate": [
+      "법인세 신고 기능 MVP 포함",
+      "국세청 홈택스 공식 API 제휴 완료",
+      "환급액 5% 성공 보수 수수료 확정"
+    ]
+  }
+}

@@ -31,7 +31,7 @@ VALID_ISSUE_TYPES = {
     "RISK",
 }
 
-VALID_DATASETS = {"dev", "eval"}
+VALID_DATASETS = {"dev", "eval", "holdout"}
 VALID_TRACKS = {"single_turn", "multi_turn"}
 VALID_VERSIONS = {"v1", "v2", "v3", "v4"}
 VALID_ROLES = {"Planner", "Interviewer", "Critic", "Evaluator", "Writer"}
@@ -173,8 +173,13 @@ def _validate_directory_alignment(
                 errors.append(
                     f"{path}: unexpected subdir {subdir!r} under scenarios/eval/ (expected track_a_single or track_b_multi)"
                 )
+    elif bucket == "holdout":
+        if dataset != "holdout":
+            errors.append(f"{path}: file under scenarios/holdout/ must have dataset='holdout', got {dataset!r}")
+        if len(rel_parts) != 2:
+            errors.append(f"{path}: file under scenarios/holdout/ must be placed directly inside scenarios/holdout/")
     else:
-        errors.append(f"{path}: unexpected directory {bucket!r} under scenarios/ (expected dev or eval)")
+        errors.append(f"{path}: unexpected directory {bucket!r} under scenarios/ (expected dev, eval, or holdout)")
 
 
 def _validate_execution(execution: Any, ctx: str, errors: list[str]) -> None:

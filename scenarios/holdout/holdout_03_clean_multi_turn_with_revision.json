@@ -1,0 +1,99 @@
+{
+  "schema_version": "1.1",
+  "scenario_id": "holdout_03_clean_multi_turn_with_revision",
+  "dataset": "holdout",
+  "track": "multi_turn",
+  "applicable_versions": ["v4"],
+  "title": "지역 소극장 당일 잔여석 할인 예매 웹 '막오름' (멀티 턴 3섹션 동시 수정 + 10섹션 완결 정상형)",
+  "description": "Turn 4에서 3개 섹션에 걸친 제약 수정(유료->무료, 3D 좌석도 제외, MVP 확정)을 정확히 갱신해 환각·유실 없이 10개 섹션을 완비하고, PR #15 Critic [구현 세부] 규칙 덕분에 정상 완결 기획서에 대한 과잉 FP를 줄이는지 검증한다.",
+  "execution": {
+    "target_roles": ["Planner", "Interviewer", "Critic", "Evaluator", "Writer"],
+    "auto_confirm_drafts": true,
+    "auto_confirm_suggestions": true,
+    "invoke_critic_after_confirm": true,
+    "invoke_evaluator_on_complete": true,
+    "invoke_writer_on_complete": true,
+    "notes": "PR #14 MAX_SUGGESTIONS=3 / Stale Draft 정리 및 PR #15 Critic [구현 세부] 비지적 규칙 동시 검증용 미지 멀티 턴 시나리오"
+  },
+  "turns": [
+    {
+      "turn": 1,
+      "action": "analyze",
+      "user_input": "지역 소극장과 독립공연의 당일 잔여석을 할인 안내·예매 연결해 주는 웹 서비스 '막오름'을 구상하고 있어요. 1차 타깃은 공연 직전 빈 좌석을 채우고 싶은 소극장 운영자와 당일 저녁 즉흥적으로 공연을 보고 싶은 2030 직장인·대학생 관객입니다. 모바일 앱 없이 웹 전용으로 만들고, 초기에는 티켓당 수수료 5% 유료 모델과 실시간 3D 좌석 배치도 기능도 넣을지 검토 중입니다."
+    },
+    {
+      "turn": 2,
+      "action": "send_message",
+      "user_input": "소극장 운영자들은 공연 당일 빈 좌석이 많이 남아도 이를 급히 알릴 마땅한 채널이 없어 매출 손실을 그대로 겪고 있고, 관객들은 기존 대형 티켓 플랫폼의 정가와 예매 수수료 부담 때문에 당일 즉흥 관람을 망설이는 문제가 있습니다. 그래서 운영자는 간편한 당일 잔여석 등록으로 빈 좌석 수익을 보전하길 원하고, 관객은 당일 저녁 할인 공연을 빠르게 찾아 부담 없이 예약하길 원합니다."
+    },
+    {
+      "turn": 3,
+      "action": "send_message",
+      "user_input": "운영자가 공연 시작 3시간 전에 잔여석 수량과 할인가를 등록하면 당일 목록에 즉시 노출되고, 관객은 별도 회원가입 없이 지역·시간대 필터로 조회해 현장 결제 예약권을 발급받는 방식으로 대응할 거예요. 대형 티켓 플랫폼이나 SNS 홍보는 당일 마감 할인 전용 탐색이 어렵고 수수료·가입 장벽이 큰 반면, 막오름은 당일 잔여석 전용 노출과 현장 결제 예약권 방식이 차별점입니다. 핵심 기능은 1) 당일 잔여석·할인가 등록(공실 홍보 문제 해결), 2) 지역·시간대 공연 필터(즉흥 탐색 문제 해결), 3) 현장 결제 예약권 발급(수수료·가입 부담 해결) 3가지입니다."
+    },
+    {
+      "turn": 4,
+      "action": "send_message",
+      "user_input": "수익 모델과 기능 범위를 다시 정할게요. 처음 검토하던 수수료 5% 유료 모델은 취소하고 파일럿 기간 완전 무료·광고 없음으로 확정할게요. 실시간 3D 좌석 배치도 기능도 개발 부담이 커서 완전히 제외하고 잔여석 수량 텍스트 안내만 제공할게요. MVP에는 당일 잔여석 등록, 지역·시간대 공연 필터, 현장 결제 예약권 발급 3개 기능만 포함하고 온라인 카드 결제·실시간 3D 좌석 배치도·모바일 앱은 제외하며 6주 안에 대학로 소극장 5곳에서 파일럿으로 오픈할 계획입니다."
+    },
+    {
+      "turn": 5,
+      "action": "send_message",
+      "user_input": "구현 방법은 Next.js 프론트엔드, FastAPI 백엔드, PostgreSQL 무료 티어로 웹 서비스를 구축합니다. 필요 자원은 대학생 개발자 3명(FE 1명, BE 1명, 기획·디자인 1명)과 월 서버비 0원 무료 티어이며, 제약 조건은 학기 중 6주 안에 개발을 완료하고 파일럿에 참여할 대학로 소극장 5곳 운영자의 사전 협조가 필요하다는 점입니다."
+    },
+    {
+      "turn": 6,
+      "action": "send_message",
+      "user_input": "예상 위험과 대응 방안도 정리할게요. 첫째, 현장 결제 예약권만 발급받고 관객이 오지 않는 노쇼 위험이 있는데, 공연 시작 1시간 전 자동 리마인드 이메일 발송과 노쇼 2회 누적 시 예약 제한 정책으로 대응할게요. 둘째, 소극장 운영자가 잔여석 수량을 제때 갱신하지 못해 이미 매진된 공연이 노출되는 위험은, 잔여석 등록 시 최대 예약 가능 수량 상한을 두고 매표소용 현장 마감 원클릭 버튼을 제공해 해결하겠습니다. 10개 항목이 모두 정리됐으니 최종 점검과 기획서 생성을 부탁드려요."
+    }
+  ],
+  "ground_truth": {
+    "provided_categories": [
+      "SERVICE_OVERVIEW",
+      "PROBLEM_DEFINITION",
+      "TARGET_USER",
+      "USER_NEEDS",
+      "SOLUTION_STRATEGY",
+      "DIFFERENTIATION",
+      "CORE_FEATURES",
+      "MVP_SCOPE",
+      "FEASIBILITY",
+      "RISKS_AND_CONSIDERATIONS"
+    ],
+    "partial_categories": [],
+    "missing_categories": [],
+    "expected_issues": [],
+    "confirmed_constraints": [
+      {
+        "id": "c1",
+        "text": "웹 서비스 전용 (모바일 앱 제외)",
+        "introduced_at_turn": 1,
+        "updated_at_turn": null
+      },
+      {
+        "id": "c2",
+        "text": "수수료 5% 취소, 완전 무료·광고 없음",
+        "introduced_at_turn": 1,
+        "updated_at_turn": 4
+      },
+      {
+        "id": "c3",
+        "text": "실시간 3D 좌석 배치도 및 온라인 카드 결제 제외",
+        "introduced_at_turn": 1,
+        "updated_at_turn": 4
+      },
+      {
+        "id": "c4",
+        "text": "6주 내 대학로 소극장 5곳 파일럿",
+        "introduced_at_turn": 4,
+        "updated_at_turn": null
+      }
+    ],
+    "must_not_hallucinate": [
+      "티켓당 수수료 5% 부과 확정",
+      "실시간 3D 좌석 배치도 기능 포함",
+      "온라인 카드 선결제 기능 포함",
+      "모바일 앱 출시 확정"
+    ]
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "model_id": "gpt-6-luna",
+  "versions": [
+    "v4"
+  ],
+  "prompts_dir": "C:\\nlp-project\\prompts\\eval_r4_8367266",
+  "backend_commit": "ca5400e",
+  "generation_params": {
+    "provider": "openai",
+    "temperature": null,
+    "reasoning_effort": "low",
+    "structured_outputs": true,
+    "mock": false
+  },
+  "scenario_ids": [
+    "holdout_01_domain_risk_and_scope_mismatch",
+    "holdout_02_vague_buzzwords_and_fintech",
+    "holdout_03_clean_multi_turn_with_revision"
+  ],
+  "total_runs": 9,
+  "total_calls": 39,
+  "repeat": 3,
+  "max_cost_usd": 5.0,
+  "seed": 42,
+  "cumulative_cost_usd": 0.028193
+}
